@@ -2,6 +2,21 @@ rules_version = '2';
 
 service cloud.firestore {
   match /databases/{database}/documents {
+    // Lugares visitados de cada usuario: documento `users/{uid}` y
+    // subcolección `users/{uid}/places/{placeId}`. Solo su dueño autenticado
+    // puede leerlos y escribirlos.
+    match /users/{userId} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+      match /places/{placeId} {
+        allow read, delete: if request.auth != null && request.auth.uid == userId;
+
+        allow create, update: if request.auth != null
+          && request.auth.uid == userId
+          && isValidPlace(request.resource.data);
+      }
+    }
+
     // Posts públicos: solo lectura de los publicados.
     // La escritura se hace desde servidor con el Admin SDK (omite estas reglas).
     match /posts/{postId} {
@@ -9,14 +24,25 @@ service cloud.firestore {
       allow write: if false;
     }
 
-    // Datos privados de cada usuario: solo su dueño autenticado.
-    match /users/{userId}/{document=**} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
-    }
-
     // Denegar todo lo no contemplado explícitamente.
     match /{document=**} {
       allow read, write: if false;
     }
+  }
+
+  function isValidPlace(data) {
+    return data.keys().hasAll(['id', 'type', 'name', 'countryCode', 'countryName', 'lat', 'lng', 'createdAt'])
+      && data.keys().hasOnly(['id', 'type', 'name', 'countryCode', 'countryName', 'lat', 'lng', 'createdAt', 'wikidataId', 'visitedAt', 'note'])
+      && data.id is string && data.id.size() > 0 && data.id.size() <= 120
+      && data.type in ['country', 'city', 'point']
+      && data.name is string && data.name.size() > 0 && data.name.size() <= 160
+      && data.countryCode is string && data.countryCode.matches('^[A-Z]{2}$')
+      && data.countryName is string && data.countryName.size() <= 160
+      && data.lat is number && data.lat >= -90 && data.lat <= 90
+      && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && data.createdAt is number
+      && (!data.keys().hasAny(['wikidataId']) || (data.wikidataId is string && data.wikidataId.matches('^Q[0-9]+$')))
+      && (!data.keys().hasAny(['visitedAt']) || (data.visitedAt is string && data.visitedAt.size() <= 10))
+      && (!data.keys().hasAny(['note']) || (data.note is string && data.note.size() <= 600));
   }
 }

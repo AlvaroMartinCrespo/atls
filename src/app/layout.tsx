@@ -1,22 +1,42 @@
-import "@mantine/core/styles.css";
+import "@mantine/core/styles.layer.css";
 import "./globals.css";
 
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { ColorSchemeScript, mantineHtmlProps } from "@mantine/core";
-import { Geist } from "next/font/google";
+import {
+  Atkinson_Hyperlegible,
+  IBM_Plex_Mono,
+  Spectral,
+} from "next/font/google";
 
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { MantineProvider } from "@/components/providers/mantine-provider";
 import { JsonLd } from "@/components/seo/json-ld";
-import { absoluteImageUrl } from "@/lib/seo/metadata";
 import { buildRootJsonLd } from "@/lib/seo/json-ld";
+import { absoluteImageUrl } from "@/lib/seo/metadata";
 import { siteConfig } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const geist = Geist({
+const spectral = Spectral({
   subsets: ["latin"],
-  variable: "--font-sans",
+  weight: ["400", "500", "600"],
+  variable: "--font-spectral",
+  display: "swap",
+});
+
+const atkinson = Atkinson_Hyperlegible({
+  subsets: ["latin"],
+  weight: ["400", "700"],
+  variable: "--font-atkinson",
+  display: "swap",
+});
+
+const plexMono = IBM_Plex_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-mono",
+  display: "swap",
 });
 
 const googleVerification = process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION;
@@ -49,8 +69,8 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
-      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
       { url: "/favicon-16x16.png", type: "image/png", sizes: "16x16" },
+      { url: "/favicon-32x32.png", type: "image/png", sizes: "32x32" },
       { url: "/icon-192.png", type: "image/png", sizes: "192x192" },
       { url: "/icon-512.png", type: "image/png", sizes: "512x512" },
     ],
@@ -109,6 +129,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  viewportFit: "cover",
   themeColor: siteConfig.themeColor,
   colorScheme: "dark",
 };
@@ -124,19 +145,25 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html
       lang={siteConfig.language}
       {...mantineHtmlProps}
-      className={cn("dark font-sans", geist.variable)}
+      suppressHydrationWarning
+      className={cn(
+        "dark font-sans",
+        spectral.variable,
+        atkinson.variable,
+        plexMono.variable,
+      )}
     >
       <head>
         <ColorSchemeScript forceColorScheme="dark" />
         <link
           rel="alternate"
           type="application/rss+xml"
-          title={`Blog de ${siteConfig.name}`}
+          title={`Novedades de ${siteConfig.name}`}
           href="/feed.xml"
         />
         <JsonLd id="json-ld-root" data={rootJsonLd} />
       </head>
-      <body className="min-h-dvh bg-background text-foreground antialiased">
+      <body className="min-h-dvh bg-tinta text-papel antialiased">
         <MantineProvider>
           <AuthProvider>{children}</AuthProvider>
         </MantineProvider>

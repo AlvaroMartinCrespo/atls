@@ -41,3 +41,6 @@ yarn-error.log*
 .idea
 .vscode/*
 !.vscode/extensions.json
+
+# worker de MapLibre copiado por scripts/copy-maplibre-worker.mjs
+/public/maplibre/

@@ -1,12 +1,12 @@
 import type { AuthUser } from "./types";
 
-const DEMO_SESSION_KEY = "orion:demo-session";
+const DEMO_SESSION_KEY = "atls:demo-session";
 
-/** Usuario ficticio que usan los logins automáticos en modo demo. */
+/** Usuario ficticio que usa el acceso demo sin credenciales. */
 export const DEMO_USER: AuthUser = {
   uid: "demo-user",
-  email: "demo@orion.app",
-  displayName: "Demo",
+  email: "demo@atls.app",
+  displayName: "Viajero demo",
   provider: "demo",
 };
 

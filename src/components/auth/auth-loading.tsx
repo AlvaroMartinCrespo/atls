@@ -9,10 +9,10 @@ export function AuthLoading({ label = "Cargando…" }: AuthLoadingProps) {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-dvh w-full items-center justify-center bg-background"
+      className="flex min-h-dvh w-full items-center justify-center bg-tinta"
     >
-      <div className="flex flex-col items-center gap-3 text-muted-foreground">
-        <Loader2 className="size-6 animate-spin text-primary" aria-hidden="true" />
+      <div className="flex flex-col items-center gap-3 text-arena">
+        <Loader2 className="size-6 animate-spin text-kraft" aria-hidden="true" />
         <span className="text-sm">{label}</span>
       </div>
     </div>

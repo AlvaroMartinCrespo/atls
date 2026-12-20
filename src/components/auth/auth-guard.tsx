@@ -25,7 +25,7 @@ export function AuthGuard({ children }: AuthGuardProps) {
   }, [loading, user, router]);
 
   if (loading || !user) {
-    return <AuthLoading />;
+    return <AuthLoading label="Comprobando sesión…" />;
   }
 
   return <>{children}</>;

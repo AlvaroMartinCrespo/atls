@@ -8,8 +8,9 @@ const nextConfig: NextConfig = {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
     remotePatterns: [
-      // Añade aquí cada dominio externo del que sirvas imágenes:
-      // { protocol: "https", hostname: "images.pexels.com", pathname: "/**" },
+      // Miniaturas y originales de Wikimedia Commons / Wikipedia.
+      { protocol: "https", hostname: "upload.wikimedia.org", pathname: "/**" },
+      { protocol: "https", hostname: "thumb.wikimedia.org", pathname: "/**" },
     ],
   },
   async headers() {
@@ -26,6 +27,19 @@ const nextConfig: NextConfig = {
           {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=()",
+          },
+          {
+            key: "X-DNS-Prefetch-Control",
+            value: "off",
+          },
+        ],
+      },
+      {
+        source: "/data/:path*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, s-maxage=604800, stale-while-revalidate=604800",
           },
         ],
       },

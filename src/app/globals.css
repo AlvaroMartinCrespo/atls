@@ -1,164 +1,235 @@
+@layer theme, base, mantine, components, utilities;
+
 @import "tailwindcss";
-@import "tw-animate-css";
-@import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * atls — «cuaderno de campo nocturno»
+ * Tinta cálida casi negra + papel + un único acento marrón claro (kraft).
+ * Los tokens son la fuente de verdad para Tailwind v4 y Mantine.
+ */
+@theme {
+  --color-tinta: #14110f;
+  --color-tinta-2: #1c1815;
+  --color-tinta-3: #26211c;
+  --color-linea: #3a332b;
+  --color-papel: #e8dcc8;
+  --color-arena: #9a8b77;
+  --color-kraft: #c8a27a;
+  --color-kraft-suave: #8a6d4e;
+  --color-ladrillo: #b5523b;
 
-:root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
-
-.dark {
-  --background: oklch(0.135 0.012 270);
-  --foreground: oklch(0.97 0.005 270);
-  --card: oklch(0.175 0.014 270);
-  --card-foreground: oklch(0.97 0.005 270);
-  --popover: oklch(0.175 0.014 270);
-  --popover-foreground: oklch(0.97 0.005 270);
-  --primary: oklch(0.74 0.14 250);
-  --primary-foreground: oklch(0.16 0.03 265);
-  --secondary: oklch(0.23 0.016 270);
-  --secondary-foreground: oklch(0.97 0.005 270);
-  --muted: oklch(0.22 0.014 270);
-  --muted-foreground: oklch(0.73 0.02 270);
-  --accent: oklch(0.24 0.02 270);
-  --accent-foreground: oklch(0.97 0.005 270);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.65 0.13 250);
-  --chart-1: oklch(0.74 0.14 250);
-  --chart-2: oklch(0.7 0.15 300);
-  --chart-3: oklch(0.75 0.13 200);
-  --chart-4: oklch(0.8 0.13 160);
-  --chart-5: oklch(0.8 0.14 80);
-  --sidebar: oklch(0.16 0.014 270);
-  --sidebar-foreground: oklch(0.97 0.005 270);
-  --sidebar-primary: oklch(0.74 0.14 250);
-  --sidebar-primary-foreground: oklch(0.16 0.03 265);
-  --sidebar-accent: oklch(0.24 0.02 270);
-  --sidebar-accent-foreground: oklch(0.97 0.005 270);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.65 0.13 250);
 }
 
 @theme inline {
-  --font-heading: var(--font-sans);
-  --font-sans: var(--font-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
-  --color-ring: var(--ring);
-  --color-input: var(--input);
-  --color-border: var(--border);
-  --color-destructive: var(--destructive);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-accent: var(--accent);
-  --color-muted-foreground: var(--muted-foreground);
-  --color-muted: var(--muted);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-secondary: var(--secondary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-primary: var(--primary);
-  --color-popover-foreground: var(--popover-foreground);
-  --color-popover: var(--popover);
-  --color-card-foreground: var(--card-foreground);
-  --color-card: var(--card);
-  --color-foreground: var(--foreground);
-  --color-background: var(--background);
-  --radius-sm: calc(var(--radius) * 0.6);
-  --radius-md: calc(var(--radius) * 0.8);
-  --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
-  --animate-marquee: marquee var(--duration) infinite linear;
-  --animate-marquee-vertical: marquee-vertical var(--duration) linear infinite;
-  @keyframes marquee {
-    from {
-      transform: translateX(0);
-    }
-    to {
-      transform: translateX(calc(-100% - var(--gap)));
-    }
-  }
-  @keyframes marquee-vertical {
-    from {
-      transform: translateY(0);
-    }
-    to {
-      transform: translateY(calc(-100% - var(--gap)));
-    }
-  }
+  --font-display: var(--font-spectral), Georgia, serif;
+  --font-heading: var(--font-spectral), Georgia, serif;
+  --font-sans: var(--font-atkinson), system-ui, sans-serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 2px;
+  --radius-xl: 2px;
+  --radius-2xl: 2px;
+  --radius-3xl: 2px;
+  --radius-4xl: 2px;
+}
+
+:root {
+  color-scheme: dark;
+
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-linea;
+  }
+
+  html,
+  body {
+    height: 100%;
   }
 
   html {
-    @apply scroll-smooth font-sans;
+    background-color: var(--color-tinta);
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    background-color: var(--color-tinta);
+    color: var(--color-papel);
+    font-family: var(--font-atkinson), system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   ::selection {
-    background: oklch(0.74 0.14 250 / 0.35);
+    background: rgb(200 162 122 / 0.35);
+    color: var(--color-papel);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-kraft);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"] {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
   }
 }
 
-/*
- * Los estilos de Mantine se importan sin capa, así que su regla de `body`
- * gana a las utilidades de Tailwind. Reafirmamos los tokens del tema al final
- * para que ambas librerías compartan fondo y color de texto.
- */
-body {
-  min-height: 100dvh;
-  background-color: var(--background);
-  color: var(--foreground);
+/* Trazos finos y esquinas casi rectas: nada de sombras ni degradados. */
+.atls-panel {
+  background-color: var(--color-tinta-2);
+  border: 1px solid var(--color-linea);
+  border-radius: 2px;
+}
+
+.atls-label {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-arena);
+}
+
+/* ── Mapa (MapLibre) ─────────────────────────────────────────────────────── */
+.maplibregl-map {
+  font-family: var(--font-mono), ui-monospace, monospace;
+  background-color: var(--color-tinta);
+}
+
+.maplibregl-canvas {
+  outline: none;
+}
+
+.maplibregl-ctrl-group {
+  background-color: var(--color-tinta-2) !important;
+  border: 1px solid var(--color-linea);
+  border-radius: 2px !important;
+  box-shadow: none !important;
+  overflow: hidden;
+}
+
+.maplibregl-ctrl-group button {
+  width: 44px !important;
+  height: 44px !important;
+  background-color: var(--color-tinta-2) !important;
+}
+
+.maplibregl-ctrl-group button + button {
+  border-top: 1px solid var(--color-linea) !important;
+}
+
+.maplibregl-ctrl-group button:hover {
+  background-color: var(--color-tinta-3) !important;
+}
+
+.maplibregl-ctrl-group button:focus-visible {
+  outline: 2px solid var(--color-kraft);
+  outline-offset: -2px;
+  box-shadow: none !important;
+}
+
+.maplibregl-ctrl button .maplibregl-ctrl-icon {
+  filter: invert(0.88) sepia(0.12) saturate(0.7) brightness(0.98);
+}
+
+.maplibregl-ctrl-attrib {
+  background-color: rgb(28 24 21 / 0.88) !important;
+  color: var(--color-arena) !important;
+  border: 1px solid var(--color-linea);
+  border-radius: 2px;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  font-size: 10px;
+  line-height: 1.4;
+  padding: 2px 6px !important;
+  margin: 6px !important;
+}
+
+.maplibregl-ctrl-attrib a {
+  color: var(--color-arena) !important;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact {
+  background-color: rgb(28 24 21 / 0.88) !important;
+  color: var(--color-arena) !important;
+  border-radius: 2px !important;
+  padding: 2px 26px 2px 6px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact-show {
+  padding: 2px 26px 2px 8px !important;
+}
+
+.maplibregl-ctrl-attrib.maplibregl-compact:not(.maplibregl-compact-show) {
+  padding: 2px !important;
+}
+
+.maplibregl-ctrl-attrib-button {
+  background-color: transparent !important;
+  filter: invert(0.88) sepia(0.12);
+}
+
+/* ── Animaciones breves y con propósito ──────────────────────────────────── */
+@keyframes atls-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes atls-rise {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes atls-marker-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(45deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(45deg);
+  }
+}
+
+.atls-rise {
+  animation: atls-rise 200ms ease-out both;
+}
+
+.atls-fade {
+  animation: atls-fade-in 180ms ease-out both;
+}
+
+.atls-marker-diamond {
+  animation: atls-marker-pop 180ms ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

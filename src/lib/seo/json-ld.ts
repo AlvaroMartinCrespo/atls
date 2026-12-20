@@ -3,6 +3,7 @@ import { siteConfig } from "@/lib/site";
 
 const WEBSITE_ID = `${siteConfig.url}/#website`;
 const PERSON_ID = `${siteConfig.url}/#${siteConfig.author.id}`;
+const APP_ID = `${siteConfig.url}/#app`;
 
 export type JsonLdObject = Record<string, unknown>;
 
@@ -42,6 +43,24 @@ export function buildRootJsonLd(): JsonLdObject {
         description: siteConfig.description,
         inLanguage: siteConfig.language,
         publisher: { "@id": PERSON_ID },
+      },
+      {
+        "@type": "WebApplication",
+        "@id": APP_ID,
+        name: siteConfig.name,
+        url: siteConfig.url,
+        description: siteConfig.description,
+        applicationCategory: "TravelApplication",
+        operatingSystem: "Web",
+        browserRequirements: "Requiere JavaScript y WebGL.",
+        inLanguage: siteConfig.language,
+        isPartOf: { "@id": WEBSITE_ID },
+        author: { "@id": PERSON_ID },
+        offers: {
+          "@type": "Offer",
+          price: "0",
+          priceCurrency: "EUR",
+        },
       },
     ],
   };

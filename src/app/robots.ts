@@ -10,8 +10,9 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: "*",
         allow: "/",
-        // Rutas privadas y técnicas: nunca deben indexarse.
-        disallow: ["/dashboard", "/login", "/admin", "/api/"],
+        // Rutas privadas y técnicas que no deben indexarse. El mapa (`/`)
+        // es privado y se marca con `noindex` en su propia metadata.
+        disallow: ["/login", "/api/"],
       },
     ],
     sitemap: `${siteConfig.url}/sitemap.xml`,

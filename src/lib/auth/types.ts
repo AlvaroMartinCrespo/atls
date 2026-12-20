@@ -1,4 +1,4 @@
-export type AuthProviderId = "firebase" | "demo";
+export type AuthProviderId = "firebase" | "google" | "demo";
 
 export type AuthUser = {
   uid: string;

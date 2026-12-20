@@ -1,280 +1,233 @@
-# Orion
+# atls
 
-Plantilla base para productos web con **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, **Mantine** y **Firebase** (Auth + Firestore). El SEO técnico sigue la guía [`guia-seo-nextjs.md`](./guia-seo-nextjs.md): metadata única por página, Open Graph, Twitter Cards, JSON-LD, sitemap, robots, manifest, RSS y `llms.txt`.
+**Tu atlas personal de lugares visitados.** Un mapa mundial oscuro para marcar los países, ciudades y puntos que has visitado, ver fotos reales de cada sitio con su autoría y guardar tus notas en un atlas privado.
 
-Incluye:
+![atls — atlas personal de lugares visitados](public/images/og-cover.jpg)
 
-- Landing pública en `/` (indexable, con JSON-LD y enlazado interno).
-- Login en `/login` con Firebase Auth (email/contraseña), acceso demo sin credenciales y `noindex`.
-- Dashboard privado en `/dashboard` protegido por `AuthGuard` y `noindex`.
-- Cliente web + SDK Admin de Firebase, capa de datos tipada para Firestore y reglas de seguridad.
+## Qué hace
 
-## Stack de UI
+- **Mapa mundial propio** con MapLibre y teselas vectoriales de [OpenFreeMap](https://openfreemap.org) (OpenStreetMap): estilo monocromo oscuro, retícula cada 30°, fronteras finas y etiquetas en español.
+- **Tres formas de marcar** un lugar:
+  - **Países** (relleno marrón claro `kraft`).
+  - **Ciudades** y **lugares/puntos** libres (rombos sobre el mapa).
+  - Marcar una ciudad o un lugar cuenta automáticamente su país como visitado (suma al porcentaje y lo agrupa en la lista). En el mapa, un país con ciudades visitadas pero sin marcar el país entero se muestra **rayado** en diagonal: se distingue sin depender solo del color.
+- **Selección directa en el mapa**: pulsa un país o, con más zoom, una ciudad o punto (geocodificación inversa con Nominatim).
+- **Buscador accesible** (Mantine `Combobox`): Photon como fuente principal, con respaldo en Nominatim para exónimos en español («Kioto», «Nueva York», «Torre Eiffel»). Resultados agrupados en Países · Ciudades · Lugares.
+- **Panel de lugar** con hoja de contactos de fotos de **Wikidata + Wikimedia Commons**, siempre con autor, licencia y enlace al archivo original.
+- **Nota y fecha de visita** opcionales por lugar.
+- **Lista de lugares visitados jerárquica**: cada país agrupa debajo sus ciudades y lugares, con buscador, filtro por tipo, ordenación y cifras en mono: `N PAÍSES · N CIUDADES · X % DEL MUNDO` (sobre 195 países).
+- **Login** con Google, email/contraseña o **modo demo** local (sin configurar Firebase).
+- **Diseño editorial** plano: tinta cálida casi negra, papel, arena y un único acento `kraft`; tipografía Spectral + Atkinson Hyperlegible + IBM Plex Mono; esquinas de 2 px, sin sombras ni degradados.
+- **Responsive y accesible**: móvil con hoja inferior arrastrable y pestañas Mapa/Lista; escritorio con panel lateral y lista colapsables; atajos de teclado, `aria-live`, objetivos táctiles de 44 px y `prefers-reduced-motion`.
 
-| Uso                                | Librería                             | Instalación                                   |
-| ---------------------------------- | ------------------------------------ | --------------------------------------------- |
-| Componentes generales              | [shadcn/ui](https://ui.shadcn.com)   | `npx shadcn@latest add <componente>`          |
-| Diseños y efectos visuales         | [React Bits](https://reactbits.dev)  | `npx shadcn@latest add @react-bits/<Nombre>-TS-TW` |
-| Landing pages modernas             | [Magic UI](https://magicui.design)   | `npx shadcn@latest add @magicui/<componente>` |
-| Efectos 3D y espectaculares        | [Aceternity UI](https://ui.aceternity.com) | `npx shadcn@latest add @aceternity/<componente>` |
-| Aplicaciones completas             | [Mantine](https://mantine.dev)       | `npm install @mantine/core @mantine/hooks`    |
-| Animaciones elegantes              | [Motion Primitives](https://motion-primitives.com) | `npx shadcn@latest add @motion-primitives/<componente>` |
+## Stack
 
-Los registries de shadcn están declarados en `components.json`. Los componentes de shadcn, React Bits, Magic UI, Aceternity y Motion Primitives se copian como código fuente en `src/components/`. Mantine se usa a través de su provider.
-
-### Primitivas disponibles
-
-- **shadcn/ui**: `button`, `card`, `badge`, `input`, `label` → `src/components/ui/`
-- **React Bits**: `Aurora`, `SplitText`, `SpotlightCard`, `GradientText` → `src/components/react-bits/`
-- **Magic UI**: `marquee`, `number-ticker` → `src/components/ui/`
-- **Aceternity UI**: `3d-card`, `background-beams` → `src/components/ui/`
-- **Motion Primitives**: `text-effect`, `in-view`, `magnetic` → `src/components/ui/`
-
-## SEO técnico
-
-Todo el sistema está centralizado para que cada proyecto nuevo solo tenga que cambiar datos en `src/lib/site.ts`.
-
-### Piezas implementadas
-
-| Pieza | Dónde | Notas |
-| --- | --- | --- |
-| Configuración del sitio | `src/lib/site.ts` | `url`, título, descripción, keywords, autor, redes, imagen OG. Única fuente de verdad. |
-| Metadata global | `src/app/layout.tsx` | `metadataBase`, template de título, autores, keywords, icons, verification, robots, Open Graph, Twitter y viewport. |
-| Metadata por página | `src/lib/seo/metadata.ts` | `createPageMetadata()` genera title, description, canonical, robots, OG y Twitter. `noIndex: true` para páginas privadas. |
-| JSON-LD raíz | `src/lib/seo/json-ld.ts` + `src/components/seo/json-ld.tsx` | `Person` + `WebSite` en `@graph`, inyectado una vez en el layout. |
-| JSON-LD por tipo | `src/lib/seo/json-ld.ts` | `buildWebPageJsonLd`, `buildBreadcrumbJsonLd`, `buildCollectionPageJsonLd`, `buildArticleJsonLd`. |
-| Breadcrumbs | `src/components/seo/breadcrumbs.tsx` | Migas visibles + `BreadcrumbList` para páginas con jerarquía. |
-| `robots.txt` | `src/app/robots.ts` | Permite `/` y bloquea `/dashboard`, `/login`, `/admin`, `/api/`. Referencia al sitemap. |
-| `sitemap.xml` | `src/app/sitemap.ts` | Combina `publicRoutes` + posts de Firestore. Usa `escapeXml` en imágenes externas. |
-| Manifest PWA | `src/app/manifest.ts` | Iconos 192/512, colores y `lang`. |
-| RSS | `src/app/feed.xml/route.ts` | Se rellena automáticamente con los posts publicados en Firestore. |
-| `llms.txt` (GEO) | `src/app/llms.txt/route.ts` | Markdown con páginas públicas y posts recientes. |
-| Imágenes | `next.config.ts` + `public/` | `image/avif` y `image/webp`, cache TTL, `remotePatterns` listo para añadir dominios. |
-| Cabeceras | `next.config.ts` | Seguridad (`nosniff`, `Referrer-Policy`, `X-Frame-Options`, `Permissions-Policy`) y caché inmutable de assets. |
-| `noindex` | `login/page.tsx`, `dashboard/page.tsx` | `createPageMetadata({ noIndex: true })` + `disallow` en robots. |
-| Verificación | `.env.example` + `layout.tsx` | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` y `NEXT_PUBLIC_BING_SITE_VERIFICATION`. |
-| Assets de marca | `public/` | `favicon.svg`, favicons 16/32, `apple-icon.png`, `icon-192/512.png`, `images/og-cover.jpg` (1200×630). |
-
-### Añadir una página pública nueva
-
-1. Crea la página como Server Component y usa `createPageMetadata`:
-
-```tsx
-// src/app/(marketing)/sobre-mi/page.tsx
-import type { Metadata } from "next";
-
-import { JsonLd } from "@/components/seo/json-ld";
-import { buildWebPageJsonLd } from "@/lib/seo/json-ld";
-import { createPageMetadata } from "@/lib/seo/metadata";
-import { siteConfig } from "@/lib/site";
-
-export const metadata: Metadata = createPageMetadata({
-  title: "Sobre mí",
-  description: "Descripción única de 140-160 caracteres para esta página.",
-  path: "/sobre-mi",
-  keywords: ["sobre mí", "autor"],
-  type: "profile",
-});
-
-export default function AboutPage() {
-  return (
-    <main id="contenido">
-      <JsonLd
-        data={buildWebPageJsonLd({
-          path: "/sobre-mi",
-          name: `Sobre mí | ${siteConfig.name}`,
-          description: "Descripción única de 140-160 caracteres para esta página.",
-        })}
-      />
-      {/* contenido */}
-    </main>
-  );
-}
-```
-
-2. Regístrala en `publicRoutes` (`src/lib/seo/public-routes.ts`) para que aparezca en `sitemap.xml` y `llms.txt`.
-3. Si tiene jerarquía, añade `<Breadcrumbs items={[...]} />`.
-4. Usa siempre `next/image` con `alt` descriptivo y `width`/`height` o `sizes`.
-
-### Contenido dinámico (blog, proyectos, catálogo...)
-
-La capa de datos ya está preparada en `src/lib/db/posts.ts` (colección Firestore `posts`):
-
-- `getAllPosts()`, `getPostBySlug(slug)`, `getRelatedPosts(post, limit)`.
-- Para una ruta `/blog/[slug]`, usa `generateMetadata` + `generateStaticParams`, `createPageMetadata` con los datos reales del post, `buildArticleJsonLd` y `Breadcrumbs`.
-- Para un listado `/blog`, usa `createPageMetadata` + `buildCollectionPageJsonLd` con todos los posts.
-- Enlaces internos: `getRelatedPosts` para posts relacionados y filtros por tag (`/blog?tag=x`).
-- `sitemap.xml`, `feed.xml` y `llms.txt` ya consumen `getAllPosts()` automáticamente.
-- Las páginas privadas nuevas deben usar `createPageMetadata({ ..., noIndex: true })` y añadirse al `disallow` de `src/app/robots.ts`.
-
-### Verificación y lanzamiento SEO
-
-1. Rellena `src/lib/site.ts` con los datos reales del proyecto y define `NEXT_PUBLIC_SITE_URL` con el dominio final (en Vercel se usa `VERCEL_PROJECT_PRODUCTION_URL` como fallback).
-2. Sustituye los iconos de `public/` y `public/images/og-cover.jpg` si cambia la marca.
-3. Añade las variables de verificación y da de alta el dominio en Google Search Console y Bing Webmaster Tools.
-4. Envía `sitemap.xml` manualmente la primera vez.
-5. Valida con [Rich Results Test](https://search.google.com/test/rich-results) y [Schema Markup Validator](https://validator.schema.org/).
-
-## Autenticación y base de datos (Firebase)
-
-- **Auth** (`src/lib/firebase/client.ts` + `src/components/providers/auth-provider.tsx`): email/contraseña, sesión persistente y acceso demo local sin credenciales. `AuthGuard` protege `(dashboard)` y redirige a `/login`.
-- **Firestore web** (`getFirebaseDb()`): para lecturas/escrituras desde componentes cliente respetando `firestore.rules`.
-- **Firebase Admin** (`src/lib/firebase/admin.ts`, solo servidor): `getAdminApp()`, `getAdminAuth()`, `getAdminDb()`. Se activa con `FIREBASE_SERVICE_ACCOUNT_KEY` (JSON de la service account en base64 o plano) o `GOOGLE_APPLICATION_CREDENTIALS`.
-- **Capa de datos** (`src/lib/db/`): tipos + consultas tipadas. Si Admin no está configurado devuelven `[]`/`null` para no romper el build.
-- **Reglas** (`firestore.rules` + `firebase.json`): posts públicos solo lectura de publicados, datos de usuario solo para su dueño, denegado por defecto. Despliega con:
-
-```bash
-npx firebase-tools deploy --only firestore:rules
-```
-
-### Configurar Firebase paso a paso
-
-1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com).
-2. Activa **Authentication → Sign-in method → Email/Password** y crea un usuario de prueba.
-3. Activa **Firestore Database** (modo producción).
-4. Copia `.env.example` a `.env.local` y rellena las claves de la app web (`NEXT_PUBLIC_FIREBASE_*`).
-5. Para el SDK Admin, genera una service account en **Configuración del proyecto → Cuentas de servicio** y pásala a base64:
-
-```bash
-base64 -i service-account.json | tr -d '\n'
-```
-
-Pega el resultado en `FIREBASE_SERVICE_ACCOUNT_KEY`.
-
-Sin variables de Firebase, la app sigue funcionando en modo demo (login automático y dashboard); el login real muestra un aviso de que Firebase no está configurado.
-
-## Requisitos
-
-- Node.js `>=20.9` (recomendado `24`, ver `.nvmrc`)
-- npm `>=10`
+| Pieza | Tecnología |
+| --- | --- |
+| Framework | Next.js 16 (App Router) + React 19 + TypeScript |
+| Estilos | Tailwind CSS v4 con tokens propios (`@theme`) |
+| Mapa | MapLibre GL JS + `react-map-gl/maplibre` + OpenFreeMap |
+| Buscador | Mantine `Combobox` (solo capa de componentes; el resto es UI propia) |
+| Estado | Zustand (selección) + hooks propios (lugares) |
+| Autenticación y datos | Firebase Auth (Google + email) y Cloud Firestore; respaldo `localStorage` en modo demo |
+| Animación | `motion` para la hoja inferior y animaciones CSS propias para entradas breves |
+| Iconos | `lucide-react` |
+| Validación | `zod` |
+| Geocodificación | Photon (búsqueda) + Nominatim (respaldo y geocodificación inversa) |
+| Fotos | Wikidata (P18, P373, SPARQL UNESCO) + Wikipedia en español (`media-list`) + Wikimedia Commons |
 
 ## Puesta en marcha
 
+Requisitos: Node.js ≥ 20.9 y npm.
+
 ```bash
+git clone https://github.com/AlvaroMartinCrespo/atls.git
+cd atls
 npm install
-cp .env.example .env.local   # opcional
+cp .env.example .env.local
 npm run dev
 ```
 
-Abre [http://localhost:3000](http://localhost:3000).
+Los scripts `predev` y `prebuild` copian automáticamente el worker de MapLibre a `public/maplibre/` para servirlo desde el propio dominio (Turbopack no resuelve el worker por defecto).
+
+Abre <http://localhost:3000>. Sin ninguna variable de Firebase configurada, la app funciona en **modo demo**: el acceso «Entrar en modo demo» crea una sesión local y guarda tus lugares en `localStorage` (`atls:places:demo-user`), por lo que el flujo completo se puede probar al instante.
+
+### Variables de entorno
+
+Todas son opcionales para desarrollo; para sincronizar de verdad necesitas las públicas de Firebase y, opcionalmente, `NEXT_PUBLIC_SITE_URL`.
+
+| Variable | Uso |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | URL pública para metadata, canonical, Open Graph, sitemap y RSS. En Vercel se detecta automáticamente. |
+| `NEXT_PUBLIC_FIREBASE_API_KEY` | Configuración web de Firebase. |
+| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN` | Configuración web de Firebase. |
+| `NEXT_PUBLIC_FIREBASE_PROJECT_ID` | Configuración web de Firebase. |
+| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET` | Configuración web de Firebase. |
+| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Configuración web de Firebase. |
+| `NEXT_PUBLIC_FIREBASE_APP_ID` | Configuración web de Firebase. |
+| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Verificación de Google Search Console (opcional). |
+| `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Verificación de Bing Webmaster Tools (opcional). |
+
+### Configurar Firebase (modo real)
+
+1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com) y añade una app web.
+2. Copia los valores de la app web a `.env.local` (`NEXT_PUBLIC_FIREBASE_*`).
+3. En **Authentication → Sign-in method**, activa **Google** (elige un correo de soporte) y **Email/Password**.
+4. En **Authentication → Settings → Authorized domains**, añade tu dominio de producción y `localhost`.
+5. Crea la base de datos **Cloud Firestore** (modo producción) y publica las reglas de `firestore.rules` (con Firebase CLI: `firebase deploy --only firestore:rules`).
+6. Reinicia `npm run dev`. El formulario de login habilitará Google y email/contraseña automáticamente.
+
+Reglas de seguridad incluidas:
+
+- Cada usuario solo puede leer y escribir `users/{uid}` y `users/{uid}/places/{placeId}`.
+- La creación/actualización de lugares valida campos, tipos, rangos de coordenadas y longitudes.
+- Todo lo no contemplado se deniega.
+
+## Modelo de datos
+
+Cada lugar visitado es un documento en Firestore:
+
+```
+users/{uid}/places/{placeId}
+```
+
+Los IDs son deterministas para evitar duplicados:
+
+| Tipo | ID | Ejemplo |
+| --- | --- | --- |
+| País | `country:{ISO2}` | `country:JP` |
+| Ciudad con Wikidata | `city:{QID}` | `city:Q34600` |
+| Punto / ciudad sin QID | `point:{lat3}_{lng3}` | `point:35.012_135.768` |
+
+Campos de `VisitedPlace`:
+
+```ts
+{
+  id: string;              // determinista
+  type: "country" | "city" | "point";
+  name: string;
+  countryCode: string;     // ISO 3166-1 alpha-2: "JP"
+  countryName: string;
+  lat: number;
+  lng: number;
+  wikidataId?: string;     // "Q34600", útil para fotos
+  visitedAt?: string;      // "YYYY-MM-DD"
+  note?: string;           // hasta 600 caracteres
+  createdAt: number;       // ms
+}
+```
+
+Al marcar una ciudad o un lugar, su país cuenta automáticamente como visitado: se agrupa en la lista y suma al porcentaje. Si no marcas el país entero, en el mapa queda en estado «rayado» para distinguirlo de un país marcado completo.
+
+## Atajos de teclado
+
+| Tecla | Acción |
+| --- | --- |
+| `/` | Enfoca el buscador. |
+| `↑` `↓` | Navega por los resultados del buscador. |
+| `Enter` | Elige el resultado activo. |
+| `Esc` | Limpia la búsqueda o cierra el lugar seleccionado. |
+| `P` | Muestra u oculta el panel lateral (escritorio). |
+| `L` | Muestra u oculta la lista de lugares (escritorio ≥ 1024 px). |
+| `←` `→` | Foto anterior/siguiente en el visor ampliado. |
+
+## API propia
+
+Todas las llamadas externas pasan por el servidor para cachear y no exponer lógica en el cliente.
+
+- **`GET /api/geocode?q=...`** — búsqueda de países, ciudades y lugares.
+  - Photon (`limit=15`, `lang=en`) como fuente principal, con coincidencia local en español para países.
+  - Respaldo con Nominatim si Photon no devuelve una coincidencia relevante (consultas de 4+ caracteres), respetando un límite de ~1 petición/segundo.
+- **`GET /api/geocode?lat=...&lng=...`** — geocodificación inversa con Nominatim (`zoom=10`, `accept-language=es`, `extratags=1`) que devuelve ciudad o punto con su QID de Wikidata.
+- **`GET /api/photos?type=country&countryCode=JP`** — fotos de un país: imagen principal (`P18`), categoría de Commons (`P373`) e imágenes de la página de Wikipedia en español en paralelo; después un único lote a Commons para obtener autoría y licencia. Si no reúne suficientes, completa con la categoría de Commons y, como último respaldo, SPARQL a Wikidata de Patrimonio de la Humanidad (`P1435 = Q9259`, `P17 = país`) y atracciones turísticas (`P31 = Q570116`).
+- **`GET /api/photos?type=city&q=Kioto&lat=...&lng=...&wikidataId=Q34600`** — fotos de una ciudad o punto: imagen principal (`P18`), categoría de Commons (`P373`) y página de Wikipedia en paralelo; lote de metadatos a Commons y, si faltan fotos, categoría de Commons y geosearch en 3–5 km.
+- Filtros de calidad: solo JPEG de 1000 px de ancho o más, sin mapas, banderas, escudos, logos, planos ni diagramas.
+- Caché: `revalidate` de una semana en las rutas y en los `fetch` a Wikimedia/Nominatim, más cabeceras `Cache-Control` con `stale-while-revalidate`.
+- Tiempos de espera de 4,5–5 s por petición externa (3 s en SPARQL): una fuente lenta se descarta sin bloquear el resto y las fotos se devuelven en cuanto hay suficientes.
+- Cada respuesta de fotos incluye `author`, `license`, `licenseUrl` y `descriptionUrl` extraídos de `extmetadata` de Commons.
+
+## Fuentes de datos y atribuciones
+
+- **Mapa base:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), servido por [OpenFreeMap](https://openfreemap.org). La atribución queda visible en el control del mapa.
+- **Geocodificación:** [Photon](https://photon.komoot.io) (Komoot) y [Nominatim](https://nominatim.openstreetmap.org) con `User-Agent` propio. Respeta las políticas de uso de ambos servicios.
+- **Fronteras:** [Natural Earth](https://www.naturalearthdata.com) (Admin 0 – 50m, dominio público), simplificadas y enriquecidas con códigos ISO y QIDs en `public/data/countries.geojson`.
+- **Fotos:** Wikimedia Commons, Wikidata y Wikipedia en español. Cada foto muestra autor, licencia y enlace al archivo; sin esa atribución no se muestran.
+- **Nombres y datos de países:** [Wikidata](https://www.wikidata.org).
+
+Las teselas de OpenFreeMap y las APIs de Wikimedia/Nominatim se usan en su instancia pública: revisa sus términos antes de un despliegue con tráfico alto.
+
+## Accesibilidad y rendimiento
+
+- Mapa con `aria-label`, texto alternativo en el propio mapa y lista textual equivalente.
+- Atajo `/`, `Esc`, navegación con flechas/Enter, foco visible en `kraft` y orden de tabulación lógico.
+- Regiones `aria-live="polite"` para confirmaciones y estados de carga/error; `role="alert"` en errores de red.
+- Todos los controles táctiles miden al menos 44 px; el alto usa `100dvh` y se respetan `safe-area-inset-*`.
+- `prefers-reduced-motion` desactiva transiciones, animaciones y el vuelo animado del mapa.
+- Mapa cargado en cliente con `next/dynamic(..., { ssr: false })` y retícula de espera; si hay más de 150 puntos se usa una capa nativa de MapLibre en vez de cientos de marcadores HTML.
+- GeoJSON de países de ~120 KB, búsqueda con *debounce* de 300 ms y `AbortController`, caché en memoria de búsquedas y geocodificación inversa.
+- Imágenes optimizadas con `next/image` y `sizes`, miniaturas de 800–960 px servidas por Wikimedia.
+
+## Estructura del proyecto
+
+```
+src/
+├─ app/
+│  ├─ (app)/
+│  │  ├─ layout.tsx          # AuthGuard + noindex
+│  │  └─ page.tsx            # AtlasApp
+│  ├─ (auth)/login/page.tsx  # Login (Google, email, demo)
+│  ├─ (public)/
+│  │  ├─ layout.tsx          # Header/footer editorial
+│  │  └─ acerca/page.tsx     # Página pública indexable
+│  ├─ api/
+│  │  ├─ geocode/route.ts
+│  │  └─ photos/route.ts
+│  ├─ globals.css            # Tokens atls + Mantine + MapLibre
+│  ├─ layout.tsx             # Fuentes, metadata y providers
+│  ├─ manifest.ts, robots.ts, sitemap.ts, feed.xml, llms.txt
+├─ components/
+│  ├─ atlas/AtlasApp.tsx     # Shell responsive (móvil / tablet / escritorio)
+│  ├─ atlas/MobilePlaceSheet.tsx
+│  ├─ map/                   # WorldMap, VisitedLayers, MapStyle, MapCorners
+│  ├─ place/                 # PlacePanel, PhotoGrid, PhotoDialog
+│  ├─ search/PlaceSearch.tsx
+│  ├─ list/VisitedList.tsx
+│  ├─ auth/, layout/, providers/, seo/, icons/
+├─ hooks/                    # useAuth, useVisitedPlaces, useMediaQuery
+├─ lib/
+│  ├─ auth/                  # Contexto, tipos, errores, demo
+│  ├─ firebase/              # Cliente y CRUD de lugares
+│  ├─ geo/                   # Países, búsqueda y geocodificación inversa
+│  ├─ photos/                # Wikipedia, Wikidata, Commons y servicio de fotos
+│  └─ seo/, site.ts, utils.ts
+├─ stores/selection.ts       # Selección, punto pendiente, flyTo
+└─ types/                    # Place, API
+public/
+├─ data/countries.geojson
+├─ images/og-cover.jpg
+└─ favicon.svg, icon-*.png, apple-icon.png
+firestore.rules
+scripts/copy-maplibre-worker.mjs  # copia el worker de MapLibre a public/maplibre/
+```
 
 ## Scripts
 
-| Script              | Descripción                                  |
-| ------------------- | -------------------------------------------- |
-| `npm run dev`       | Servidor de desarrollo                       |
-| `npm run build`     | Build de producción                          |
-| `npm run start`     | Servidor de producción (tras `build`)        |
-| `npm run lint`      | Comprobación con ESLint                      |
-| `npm run typecheck` | Comprobación de tipos con TypeScript         |
-
-## Estructura
-
-```text
-.
-├── .github/
-│   └── workflows/ci.yml       # Lint + typecheck + build en cada push/PR
-├── public/                    # Assets de marca (favicons, iconos PWA, OG image)
-├── src/
-│   ├── app/                   # App Router: rutas, layouts, estilos globales
-│   │   ├── (auth)/
-│   │   │   └── login/page.tsx # Login (noindex)
-│   │   ├── (dashboard)/
-│   │   │   ├── layout.tsx     # AuthGuard para rutas privadas
-│   │   │   └── dashboard/page.tsx # Dashboard (noindex)
-│   │   ├── (marketing)/
-│   │   │   ├── layout.tsx     # Header + footer públicos
-│   │   │   └── page.tsx       # Landing pública "/"
-│   │   ├── feed.xml/route.ts  # RSS generado desde Firestore
-│   │   ├── llms.txt/route.ts  # Resumen markdown para LLMs (GEO)
-│   │   ├── globals.css        # Tailwind v4, tokens del tema y animaciones
-│   │   ├── layout.tsx         # Metadata global, JSON-LD raíz y providers
-│   │   ├── manifest.ts        # Manifest PWA
-│   │   ├── robots.ts          # robots.txt dinámico
-│   │   └── sitemap.ts         # sitemap.xml dinámico
-│   ├── components/
-│   │   ├── auth/              # LoginForm, AuthGuard, AuthLoading
-│   │   ├── dashboard/         # DashboardView
-│   │   ├── icons/             # Iconos propios (GitHub)
-│   │   ├── layout/            # Container, SiteHeader, SiteFooter
-│   │   ├── providers/         # Providers globales (Mantine, Auth)
-│   │   ├── react-bits/        # Componentes de React Bits
-│   │   ├── seo/               # JsonLd, Breadcrumbs
-│   │   └── ui/                # shadcn/ui + registries
-│   ├── hooks/
-│   │   └── use-auth.ts        # Hook de acceso a la sesión
-│   └── lib/
-│       ├── auth/              # Tipos, contexto, errores y sesión demo
-│       ├── db/                # Tipos y consultas de Firestore
-│       ├── firebase/          # Configuración, cliente web y Admin SDK
-│       ├── seo/               # Metadata, JSON-LD, rutas públicas, XML
-│       ├── site.ts            # Configuración central del sitio
-│       └── utils.ts           # Helper cn()
-├── AGENTS.md                  # Reglas para agentes de IA (generado por Next.js)
-├── components.json            # Configuración de shadcn y registries
-├── eslint.config.mjs
-├── firebase.json              # Config de Firebase CLI (reglas de Firestore)
-├── firestore.rules            # Reglas de seguridad de Firestore
-├── guia-seo-nextjs.md         # Guía SEO/GEO de referencia
-├── next.config.ts             # Imágenes y cabeceras HTTP
-├── package.json
-├── postcss.config.mjs         # Tailwind v4 + plugins de Mantine
-├── tsconfig.json
-├── .editorconfig
-├── .env.example
-├── .gitignore
-└── .nvmrc
-```
-
-El alias `@/*` apunta a `src/*`: `import { Button } from "@/components/ui/button"`.
-
-### Dónde va cada cosa cuando el proyecto crezca
-
-- `src/app/` → rutas y layouts. Los grupos `(marketing)`, `(auth)` y `(dashboard)` separan páginas públicas, de acceso y privadas.
-- `src/components/ui/` → primitivas de UI sin lógica de negocio.
-- `src/components/<dominio>/` → componentes propios por dominio (`auth/`, `dashboard/`, `seo/`, `layout/`, `providers/`).
-- `src/lib/seo/` → helpers SEO reutilizables (metadata, JSON-LD, rutas, XML).
-- `src/lib/firebase/` y `src/lib/db/` → clientes de Firebase y capa de datos.
-- `src/hooks/` y `src/types/` → custom hooks y tipos compartidos.
-- `public/` → recursos estáticos servidos tal cual.
-
-## Tema y estilos
-
-- **Tailwind CSS v4** se configura desde CSS en `src/app/globals.css` (no hay `tailwind.config`).
-- Los tokens de shadcn (`--background`, `--foreground`, `--primary`, etc.) están en `globals.css`. La app usa el tema oscuro (`.dark` en `<html>`).
-- **Mantine** se inicializa en `src/app/layout.tsx` (`ColorSchemeScript`, `mantineHtmlProps`) y `src/components/providers/mantine-provider.tsx` (`MantineProvider` con `forceColorScheme="dark"`).
-- `postcss.config.mjs` carga `@tailwindcss/postcss` y los plugins de Mantine.
-- Los componentes de los registries están exentos de algunas reglas estrictas de ESLint en `eslint.config.mjs`.
-
-## Variables de entorno
-
-Copia `.env.example` a `.env.local` y ajusta los valores. Los ficheros `.env*` locales están ignorados por Git.
-
-| Variable                                   | Descripción                                              | Por defecto             |
-| ------------------------------------------ | -------------------------------------------------------- | ----------------------- |
-| `NEXT_PUBLIC_SITE_URL`                     | URL pública del sitio (canonical, OG, sitemap...)        | `http://localhost:3000` |
-| `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION`     | Código de verificación de Google Search Console          | —                       |
-| `NEXT_PUBLIC_BING_SITE_VERIFICATION`       | Código `msvalidate.01` de Bing Webmaster Tools           | —                       |
-| `NEXT_PUBLIC_FIREBASE_API_KEY`             | API key de la app web de Firebase                        | —                       |
-| `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`         | Auth domain de Firebase                                  | —                       |
-| `NEXT_PUBLIC_FIREBASE_PROJECT_ID`          | Project ID de Firebase                                   | —                       |
-| `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`      | Storage bucket de Firebase                               | —                       |
-| `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID` | Messaging sender ID de Firebase                          | —                       |
-| `NEXT_PUBLIC_FIREBASE_APP_ID`              | App ID de Firebase                                       | —                       |
-| `FIREBASE_SERVICE_ACCOUNT_KEY`             | Service account JSON en base64/plano para el Admin SDK   | —                       |
-| `CRON_SECRET`                              | Secreto para endpoints de cron/automatización            | —                       |
-
-En Vercel, si `NEXT_PUBLIC_SITE_URL` no está definida, se usa `VERCEL_PROJECT_PRODUCTION_URL` como URL canónica. Define igualmente `NEXT_PUBLIC_SITE_URL` con tu dominio final.
-
-## Automatización de contenido (opcional)
-
-Si el proyecto necesita un blog con generación automática (sección 14 de la guía):
-
-1. Crea un endpoint protegido con `Authorization: Bearer ${CRON_SECRET}` y prográmalo con Vercel Cron.
-2. Genera con un LLM JSON estricto: `title`, `excerpt` (≤160 caracteres), `contentHtml`, `tags` (3-5).
-3. Busca imagen y crédito, genera slug único y guarda el documento en la colección `posts` con `published: true`.
-4. Las rutas `/blog/[slug]`, `sitemap.xml`, `feed.xml` y `llms.txt` ya leen de Firestore y aplican el SEO automáticamente.
+| Comando | Descripción |
+| --- | --- |
+| `npm run dev` | Copia el worker de MapLibre y arranca el servidor de desarrollo en <http://localhost:3000>. |
+| `npm run build` | Copia el worker de MapLibre y genera el build de producción. |
+| `npm run start` | Sirve el build de producción. |
+| `npm run lint` | ESLint (incluye reglas de React Compiler y accesibilidad). |
+| `npm run typecheck` | Comprobación de tipos con TypeScript. |
 
 ## Despliegue
 
-El proyecto funciona en [Vercel](https://vercel.com) sin configuración extra: importa el repositorio y define las variables de entorno. Sin variables de Firebase, el acceso demo sigue funcionando.
+1. Sube el repositorio a GitHub e impórtalo en [Vercel](https://vercel.com) (o cualquier plataforma que soporte Next.js 16).
+2. Configura las variables `NEXT_PUBLIC_FIREBASE_*` y `NEXT_PUBLIC_SITE_URL` en el panel de la plataforma.
+3. Añade el dominio final a **Authorized domains** en Firebase Auth y a los orígenes permitidos de la clave web si aplica.
+4. Publica las reglas de Firestore (`firebase deploy --only firestore:rules`).
+5. Comprueba el flujo completo con un usuario nuevo: login con Google, login con email, modo demo, marcar país/ciudad/punto, recargar y ver fotos.
+
+## Créditos
+
+Hecho por [Álvaro Martín Crespo](https://github.com/AlvaroMartinCrespo). Datos y fotos gracias a OpenStreetMap, OpenFreeMap, Natural Earth, Wikimedia Commons, Wikidata, Photon y Nominatim.

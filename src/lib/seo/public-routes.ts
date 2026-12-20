@@ -15,16 +15,16 @@ export type PublicRoute = {
 
 /**
  * Registro único de páginas públicas indexables.
- * Se usa para generar `sitemap.xml` y `llms.txt`. Añade aquí cada página
- * pública nueva (about, servicios, blog, contacto...).
+ * Se usa para generar `sitemap.xml` y `llms.txt`.
+ * El mapa (`/`) es privado y se marca con `noindex` en su metadata.
  */
 export const publicRoutes: readonly PublicRoute[] = [
   {
-    path: "/",
-    title: "Inicio",
+    path: "/acerca",
+    title: "Acerca de atls",
     description:
-      "Plantilla escalable en Next.js con SEO técnico, Firebase Auth y Firestore.",
-    changeFrequency: "yearly",
+      "Qué es atls, cómo funciona el mapa de lugares visitados y qué fuentes de datos abiertas utiliza.",
+    changeFrequency: "monthly",
     priority: 1,
   },
 ];

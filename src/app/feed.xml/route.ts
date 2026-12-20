@@ -1,26 +1,20 @@
-import { getAllPosts } from "@/lib/db/posts";
 import { escapeXml } from "@/lib/seo/xml";
+import { publicRoutes } from "@/lib/seo/public-routes";
 import { siteConfig } from "@/lib/site";
 
-export const revalidate = 1800;
+export const revalidate = 3600;
 
-export async function GET() {
-  const posts = await getAllPosts();
-  const lastBuildDate =
-    posts[0]?.updatedAt ?? posts[0]?.date ?? new Date().toISOString();
-
-  const items = posts
-    .map((post) => {
-      const link = `${siteConfig.url}/blog/${encodeURIComponent(post.slug)}`;
+export function GET() {
+  const items = publicRoutes
+    .map((route) => {
+      const link = `${siteConfig.url}${route.path === "/" ? "" : route.path}`;
 
       return `
     <item>
-      <title>${escapeXml(post.title)}</title>
+      <title>${escapeXml(route.title)}</title>
       <link>${escapeXml(link)}</link>
       <guid isPermaLink="true">${escapeXml(link)}</guid>
-      <description>${escapeXml(post.excerpt)}</description>
-      <pubDate>${new Date(post.date).toUTCString()}</pubDate>
-      ${post.tags.map((tag) => `<category>${escapeXml(tag)}</category>`).join("")}
+      <description>${escapeXml(route.description)}</description>
     </item>`;
     })
     .join("");
@@ -28,11 +22,11 @@ export async function GET() {
   const xml = `<?xml version="1.0" encoding="UTF-8" ?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Blog de ${escapeXml(siteConfig.name)}</title>
-    <link>${escapeXml(`${siteConfig.url}/blog`)}</link>
+    <title>${escapeXml(siteConfig.title)}</title>
+    <link>${escapeXml(siteConfig.url)}</link>
     <description>${escapeXml(siteConfig.description)}</description>
-    <language>${siteConfig.language}</language>
-    <lastBuildDate>${new Date(lastBuildDate).toUTCString()}</lastBuildDate>
+    <language>${escapeXml(siteConfig.language)}</language>
+    <lastBuildDate>${new Date().toUTCString()}</lastBuildDate>
     <atom:link href="${escapeXml(`${siteConfig.url}/feed.xml`)}" rel="self" type="application/rss+xml" />${items}
   </channel>
 </rss>`;
@@ -40,7 +34,7 @@ export async function GET() {
   return new Response(xml, {
     headers: {
       "Content-Type": "application/rss+xml; charset=utf-8",
-      "Cache-Control": "public, s-maxage=1800, stale-while-revalidate=86400",
+      "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=86400",
     },
   });
 }

@@ -8,8 +8,10 @@ import {
   type ReactNode,
 } from "react";
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut as firebaseSignOut,
   type User as FirebaseUser,
 } from "firebase/auth";
@@ -26,11 +28,15 @@ import { getFirebaseAuth } from "@/lib/firebase/client";
 import { isFirebaseConfigured } from "@/lib/firebase/config";
 
 function toAuthUser(user: FirebaseUser): AuthUser {
+  const usesGoogle = user.providerData.some(
+    (provider) => provider.providerId === "google.com",
+  );
+
   return {
     uid: user.uid,
     email: user.email,
     displayName: user.displayName,
-    provider: "firebase",
+    provider: usesGoogle ? "google" : "firebase",
   };
 }
 
@@ -87,6 +93,19 @@ export function AuthProvider({ children }: AuthProviderProps) {
     await signInWithEmailAndPassword(auth, email.trim(), password);
   }, []);
 
+  const signInWithGoogle = useCallback(async () => {
+    const auth = getFirebaseAuth();
+
+    if (!auth) {
+      throw createNotConfiguredError();
+    }
+
+    clearDemoSession();
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: "select_account" });
+    await signInWithPopup(auth, provider);
+  }, []);
+
   const signInDemo = useCallback(async () => {
     writeDemoSession();
 
@@ -115,10 +134,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       loading,
       firebaseEnabled: isFirebaseConfigured,
       signInWithEmail,
+      signInWithGoogle,
       signInDemo,
       signOut,
     }),
-    [user, loading, signInWithEmail, signInDemo, signOut],
+    [user, loading, signInWithEmail, signInWithGoogle, signInDemo, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,7 +1,6 @@
 /**
  * Configuración central del sitio.
- * Cambia estos valores al crear un proyecto nuevo a partir de la plantilla:
- * se usan en metadata, JSON-LD, sitemap, robots, manifest, RSS y llms.txt.
+ * Se usa en metadata, JSON-LD, sitemap, robots, manifest, RSS y llms.txt.
  */
 
 const rawSiteUrl =
@@ -13,29 +12,29 @@ const rawSiteUrl =
   "http://localhost:3000";
 
 export const siteConfig = {
-  name: "Orion",
-  shortName: "Orion",
-  title: "Orion — Plantilla Next.js con SEO, Firebase y Tailwind",
-  tagline: "Plantilla escalable para productos web",
+  name: "atls",
+  shortName: "atls",
+  title: "atls — Tu atlas personal de lugares visitados",
+  tagline: "Un mapa para recordar dónde has estado",
   description:
-    "Plantilla escalable en Next.js con SEO técnico, autenticación con Firebase, base de datos Firestore, Tailwind CSS y una interfaz moderna en modo oscuro.",
+    "Mapa oscuro personal para marcar los países, ciudades y lugares que has visitado, ver fotos de cada sitio y guardar tu propio atlas privado.",
   llmsSummary:
-    "Plantilla base para crear aplicaciones web con Next.js 16 (App Router), SEO técnico completo, autenticación con Firebase y Firestore.",
+    "atls es una aplicación web personal con un mapa mundial oscuro donde cada persona marca los países, ciudades y lugares que ha visitado, consulta fotos de Wikimedia Commons y guarda sus datos privados con Firebase.",
   url: rawSiteUrl.replace(/\/+$/, ""),
   locale: "es_ES",
   language: "es-ES",
-  category: "technology",
+  category: "travel",
   keywords: [
-    "plantilla Next.js",
-    "SEO Next.js",
-    "Firebase Auth",
-    "Firestore",
-    "TypeScript",
-    "Tailwind CSS",
-    "dashboard",
-    "aplicación web escalable",
+    "atlas personal",
+    "lugares visitados",
+    "mapa de viajes",
+    "mapa del mundo",
+    "diario de viaje",
+    "Next.js",
+    "MapLibre",
+    "Firebase",
   ],
-  repoUrl: "https://github.com/AlvaroMartinCrespo/orion",
+  repoUrl: "https://github.com/AlvaroMartinCrespo/atls",
   author: {
     type: "Person" as const,
     id: "person",
@@ -43,12 +42,11 @@ export const siteConfig = {
     url: "https://github.com/AlvaroMartinCrespo",
     image: "/images/og-cover.jpg",
     jobTitle: "Desarrollador de software",
-    knowsAbout: ["Next.js", "React", "TypeScript", "Firebase", "SEO técnico"],
+    knowsAbout: ["Next.js", "React", "TypeScript", "MapLibre", "Firebase"],
     sameAs: ["https://github.com/AlvaroMartinCrespo"],
     email: "",
   },
   twitter: {
-    // Rellena con el handle de la marca/autor (incluyendo @) cuando exista.
     site: "",
     creator: "",
   },
@@ -56,13 +54,13 @@ export const siteConfig = {
     url: "/images/og-cover.jpg",
     width: 1200,
     height: 630,
-    alt: "Orion — plantilla Next.js con SEO y Firebase",
+    alt: "atls — un atlas personal oscuro con países visitados en marrón claro",
     type: "image/jpeg",
   },
-  themeColor: "#0a0a0f",
+  themeColor: "#14110f",
   colors: {
-    background: "#0a0a0f",
-    foreground: "#f3f4f6",
-    primary: "#7dd3fc",
+    background: "#14110f",
+    foreground: "#e8dcc8",
+    primary: "#c8a27a",
   },
 } as const;

@@ -1,14 +1,10 @@
-import { getAllPosts } from "@/lib/db/posts";
 import { absoluteUrl } from "@/lib/seo/metadata";
 import { publicRoutes } from "@/lib/seo/public-routes";
 import { siteConfig } from "@/lib/site";
 
 export const revalidate = 3600;
 
-export async function GET() {
-  const posts = await getAllPosts();
-  const host = new URL(siteConfig.url).host;
-
+export function GET() {
   const pages = publicRoutes
     .map(
       (route) =>
@@ -16,27 +12,27 @@ export async function GET() {
     )
     .join("\n");
 
-  const postsSection =
-    posts.length > 0
-      ? `\n## Posts recientes del blog\n\n${posts
-          .slice(0, 50)
-          .map(
-            (post) =>
-              `- [${post.title}](${absoluteUrl(`/blog/${encodeURIComponent(post.slug)}`)}): ${post.excerpt} (tags: ${post.tags.join(", ")})`,
-          )
-          .join("\n")}\n`
-      : "";
-
-  const body = `# ${siteConfig.name} — ${host}
+  const body = `# ${siteConfig.name} — ${siteConfig.title}
 
 > ${siteConfig.description}
 
 ${siteConfig.llmsSummary}
 
-## Páginas
+## Páginas públicas
 
 ${pages}
-${postsSection}`;
+
+## Notas
+
+- El mapa personal vive en \`/\` y requiere iniciar sesión; no se indexa.
+- El acceso está en \`/login\` y no se indexa.
+- Los datos de cada usuario son privados en Firestore bajo \`users/{uid}/places/{placeId}\`.
+- Atribuciones: © OpenStreetMap contributors, OpenFreeMap, Natural Earth, Wikidata y Wikimedia Commons.
+
+## Código
+
+- Repositorio: ${siteConfig.repoUrl}
+`;
 
   return new Response(body, {
     headers: {
