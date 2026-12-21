@@ -10,10 +10,11 @@ import MapGl, {
   Marker,
   NavigationControl,
   Source,
+  useControl,
   type MapLayerMouseEvent,
   type MapRef,
 } from "react-map-gl/maplibre";
-import type { Map as MaplibreMap } from "maplibre-gl";
+import type { IControl, Map as MaplibreMap } from "maplibre-gl";
 import type { FeatureCollection, LineString, Point } from "geojson";
 
 import { MapCorners } from "@/components/map/MapCorners";
@@ -122,6 +123,58 @@ type HoveredCountry = {
   y: number;
 };
 
+const RESET_VIEW_ICON = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="10"></circle>
+    <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path>
+    <path d="M2 12h20"></path>
+  </svg>
+`;
+
+function createResetViewControl(onClick: () => void): IControl {
+  let container: HTMLDivElement | null = null;
+  let button: HTMLButtonElement | null = null;
+  const handleClick = () => onClick();
+
+  return {
+    onAdd() {
+      container = document.createElement("div");
+      container.className =
+        "maplibregl-ctrl maplibregl-ctrl-group atls-reset-view-ctrl";
+
+      button = document.createElement("button");
+      button.type = "button";
+      button.setAttribute("aria-label", "Desenfocar y ver el mundo");
+      button.title = "Desenfocar y ver el mundo";
+      button.innerHTML = RESET_VIEW_ICON;
+      button.addEventListener("click", handleClick);
+
+      container.appendChild(button);
+      return container;
+    },
+    onRemove() {
+      button?.removeEventListener("click", handleClick);
+      container?.remove();
+      button = null;
+      container = null;
+    },
+  };
+}
+
+function ResetViewControl({ onReset }: { onReset: () => void }) {
+  const onResetRef = useRef(onReset);
+
+  useEffect(() => {
+    onResetRef.current = onReset;
+  }, [onReset]);
+
+  useControl(() => createResetViewControl(() => onResetRef.current()), {
+    position: "bottom-right",
+  });
+
+  return null;
+}
+
 export default function WorldMap({
   places,
   visitedCountryCodes,
@@ -141,6 +194,7 @@ export default function WorldMap({
   const select = useSelectionStore((state) => state.select);
   const startPending = useSelectionStore((state) => state.startPending);
   const clearPending = useSelectionStore((state) => state.clearPending);
+  const clearSelection = useSelectionStore((state) => state.clear);
 
   const reverseTimerRef = useRef<number | null>(null);
   const reverseAbortRef = useRef<AbortController | null>(null);
@@ -380,6 +434,26 @@ export default function WorldMap({
     pointerDownRef.current = { x: event.point.x, y: event.point.y };
   }, []);
 
+  const handleResetView = useCallback(() => {
+    if (reverseTimerRef.current !== null) {
+      window.clearTimeout(reverseTimerRef.current);
+      reverseTimerRef.current = null;
+    }
+    reverseAbortRef.current?.abort();
+    clearSelection();
+
+    const map = mapRef.current?.getMap();
+    if (!map) return;
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.easeTo({
+      center: [10, 25],
+      zoom: map.getMinZoom(),
+      duration: reduced ? 0 : 900,
+      essential: true,
+    });
+  }, [clearSelection]);
+
   const selectedCountryCode =
     selected?.type === "country" ? selected.countryCode : null;
 
@@ -414,6 +488,7 @@ export default function WorldMap({
         onMoveEnd={(event) => setZoom(event.viewState.zoom)}
       >
         <NavigationControl position="bottom-right" showCompass={false} />
+        <ResetViewControl onReset={handleResetView} />
 
         <Source id="grid" type="geojson" data={GRID_DATA}>
           <Layer

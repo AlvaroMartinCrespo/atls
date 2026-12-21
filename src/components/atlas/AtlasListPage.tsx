@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback } from "react";
+import { useCallback, useEffect } from "react";
 import { useRouter } from "next/navigation";
 
 import { MobileTabBar } from "@/components/atlas/MobileTabBar";
@@ -8,6 +8,7 @@ import { VisitedList } from "@/components/list/VisitedList";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profile";
 import { useVisitedPlaces } from "@/hooks/use-visited-places";
+import { resolveUserLabel } from "@/lib/profile/display-label";
 
 export default function AtlasListPage() {
   const router = useRouter();
@@ -15,20 +16,23 @@ export default function AtlasListPage() {
   const { profile } = useProfile();
   const { places, loading, error } = useVisitedPlaces();
 
+  // Bloquea el rebote/scroll de la página: solo se desplaza la lista interior.
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.add("atls-scroll-lock");
+    return () => root.classList.remove("atls-scroll-lock");
+  }, []);
+
   const handleSignOut = useCallback(async () => {
     await signOut();
     router.replace("/login");
   }, [router, signOut]);
 
-  const userLabel =
-    profile?.displayName ||
-    user?.displayName ||
-    user?.email ||
-    (user ? "Sesión iniciada" : "");
+  const userLabel = resolveUserLabel(user, profile);
 
   return (
     <>
-      <div className="mx-auto h-dvh w-full max-w-3xl overflow-hidden bg-tinta-2 pt-[env(safe-area-inset-top)] pb-[calc(5.25rem+env(safe-area-inset-bottom))] md:max-w-none md:border-x md:border-linea md:pt-0 md:pb-0">
+      <div className="mx-auto h-dvh w-full max-w-3xl overflow-hidden overscroll-none bg-tinta-2 pb-[calc(4.25rem+env(safe-area-inset-bottom))] md:max-w-none md:border-x md:border-linea md:pb-0">
         <VisitedList
           places={places}
           loading={loading}

@@ -11,14 +11,14 @@
   - **Países** (relleno marrón claro `kraft`).
   - **Ciudades** y **lugares/puntos** libres (rombos sobre el mapa).
   - Marcar una ciudad o un lugar cuenta automáticamente su país como visitado (suma al porcentaje y lo agrupa en la lista). En el mapa, un país con ciudades visitadas pero sin marcar el país entero se muestra **rayado** en diagonal: se distingue sin depender solo del color.
-- **Selección directa en el mapa**: pulsa un país o, con más zoom, una ciudad o punto (geocodificación inversa con Nominatim).
+- **Selección directa en el mapa**: pulsa un país o, con más zoom, una ciudad o punto (geocodificación inversa con Nominatim). El botón superior derecho sobre el zoom (+/−) desenfoca la selección y vuelve a la vista mundial.
 - **Buscador accesible** (Mantine `Combobox`): Photon como fuente principal, con respaldo en Nominatim para exónimos en español («Kioto», «Nueva York», «Torre Eiffel»). Resultados agrupados en Países · Ciudades · Lugares.
 - **Panel de lugar** con hoja de contactos de fotos de **Wikidata + Wikimedia Commons**, siempre con autor, licencia y enlace al archivo original.
 - **Nota y fecha de visita** opcionales por lugar.
-- **Lista de lugares visitados jerárquica**: cada país agrupa debajo sus ciudades y lugares, con buscador, filtro por tipo, ordenación y cifras en mono: `N PAÍSES · N CIUDADES · X % DEL MUNDO` (sobre 195 países).
+- **Lista de lugares visitados jerárquica**: cada país agrupa debajo sus ciudades y lugares, con buscador, filtro por tipo, ordenación y cifras compactas en mono (`N PAÍSES · N CIUDADES · X % DEL MUNDO`). En móvil la lista ocupa todo el alto disponible y su scroll no arrastra la página.
 - **Login solo con Google** (Firebase Auth). La primera vez que entras te pide un **nombre visible**, que se guarda en tu perfil (`users/{uid}`) y es el que se muestra en la app. Sin Firebase configurado queda el **modo demo** local.
 - **Diseño editorial** plano: tinta cálida casi negra, papel, arena y un único acento `kraft`; tipografía Spectral + Atkinson Hyperlegible + IBM Plex Mono; esquinas de 2 px, sin sombras ni degradados (salvo la barra flotante *liquid glass* del móvil).
-- **Responsive y accesible**: en móvil la hoja de detalle es arrastrable y la navegación inferior Mapa/Lista es una barra flotante de vidrio esmerilado; Lista es una página propia (`/lista`). En escritorio hay panel lateral y lista colapsables; atajos de teclado, `aria-live`, objetivos táctiles de 44 px y `prefers-reduced-motion`.
+- **Responsive y accesible**: en móvil la hoja de detalle es arrastrable y la navegación inferior Mapa/Lista es una barra flotante de vidrio esmerilado; Lista es una página propia (`/lista`). En escritorio hay panel lateral y lista colapsables; atajos de teclado, `aria-live`, objetivos táctiles amplios y `prefers-reduced-motion`.
 
 ## Stack
 

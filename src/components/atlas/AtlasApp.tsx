@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useMediaQuery } from "@/hooks/use-media-query";
 import { useProfile } from "@/hooks/use-profile";
 import { useVisitedPlaces } from "@/hooks/use-visited-places";
+import { resolveUserLabel } from "@/lib/profile/display-label";
 import { useSelectionStore } from "@/stores/selection";
 
 function isEditableTarget(target: EventTarget | null): boolean {
@@ -133,11 +134,7 @@ export default function AtlasApp() {
     router.replace("/login");
   }, [router, signOut]);
 
-  const userLabel =
-    profile?.displayName ||
-    user?.displayName ||
-    user?.email ||
-    (user ? "Sesión iniciada" : "");
+  const userLabel = resolveUserLabel(user, profile);
 
   const visitedPlace = selected ? getPlace(selected.id) : undefined;
   const visitedThroughChildren = Boolean(

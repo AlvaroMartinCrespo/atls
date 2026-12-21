@@ -49,10 +49,25 @@
   html,
   body {
     height: 100%;
+    overscroll-behavior: none;
   }
 
   html {
     background-color: var(--color-tinta);
+  }
+
+  /* En /lista el scroll pertenece únicamente a la lista interior: la página
+     no debe moverse ni rebotar al arrastrar hacia arriba en móvil. */
+  html.atls-scroll-lock,
+  html.atls-scroll-lock body {
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html.atls-scroll-lock body {
+    position: fixed;
+    inset: 0;
+    width: 100%;
   }
 
   body {
@@ -139,6 +154,25 @@
 
 .maplibregl-ctrl button .maplibregl-ctrl-icon {
   filter: invert(0.88) sepia(0.12) saturate(0.7) brightness(0.98);
+}
+
+/* Botón propio para desenfocar la selección y volver a la vista mundial. */
+.atls-reset-view-ctrl button {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-arena);
+  transition: color 140ms ease;
+}
+
+.atls-reset-view-ctrl button:hover {
+  color: var(--color-papel);
+}
+
+.atls-reset-view-ctrl button svg {
+  display: block;
+  width: 18px;
+  height: 18px;
 }
 
 .maplibregl-ctrl-attrib {

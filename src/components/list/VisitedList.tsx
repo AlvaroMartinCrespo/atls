@@ -1,14 +1,13 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { LogOut, Search, X } from "lucide-react";
+import { Loader2, LogOut, Search, X } from "lucide-react";
 
 import {
   countryToCandidate,
   getCountryMeta,
   normalizeText,
   percentageOfWorld,
-  COUNTRY_COUNT,
 } from "@/lib/geo/countries";
 import { useSelectionStore } from "@/stores/selection";
 import type { PlaceCandidate, PlaceType, VisitedPlace } from "@/types/place";
@@ -187,11 +186,6 @@ export function VisitedList({
     return visible;
   }, [filter, places, query, sort]);
 
-  const childCount = useMemo(
-    () => groups.reduce((total, item) => total + item.children.length, 0),
-    [groups],
-  );
-
   async function handleSignOut() {
     if (signingOut) return;
     setSigningOut(true);
@@ -254,112 +248,117 @@ export function VisitedList({
     onNavigate?.();
   }
 
-  const footerText =
-    filter === "country"
-      ? plural(groups.length, "país", "países")
-      : filter === "city"
-        ? plural(childCount, "ciudad", "ciudades")
-        : filter === "point"
-          ? plural(childCount, "lugar", "lugares")
-          : `${plural(groups.length, "país", "países")} · ${plural(
-              childCount,
-              "ciudad o lugar",
-              "ciudades y lugares",
-            )}`;
-
   return (
     <div className="flex h-full min-h-0 flex-col bg-tinta-2">
-      <header className="shrink-0 border-b border-linea px-4 pt-4 pb-3">
-        <div className="flex items-center justify-between gap-2">
+      <header className="shrink-0 border-b border-linea px-3 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-2 md:pt-2.5">
+        <div className="flex min-w-0 items-center justify-between gap-2">
           {onNavigate ? (
             <button
               type="button"
               onClick={onNavigate}
               aria-label="Volver al mapa"
-              className="flex items-baseline gap-2.5 text-left transition-opacity hover:opacity-85"
+              className="flex min-w-0 items-baseline gap-2 text-left transition-opacity hover:opacity-85"
             >
-              <span className="font-display text-2xl leading-none font-semibold text-papel">
+              <span className="font-display text-xl leading-none font-semibold text-papel">
                 atls
               </span>
-              <span className="font-mono text-[10px] tracking-[0.16em] text-arena uppercase">
+              <span className="font-mono text-[9px] tracking-[0.14em] text-arena uppercase">
                 mi atlas
               </span>
             </button>
           ) : (
-            <div className="flex items-baseline gap-2.5">
-              <span className="font-display text-2xl leading-none font-semibold text-papel">
+            <div className="flex min-w-0 items-baseline gap-2">
+              <span className="font-display text-xl leading-none font-semibold text-papel">
                 atls
               </span>
-              <span className="font-mono text-[10px] tracking-[0.16em] text-arena uppercase">
+              <span className="font-mono text-[9px] tracking-[0.14em] text-arena uppercase">
                 mi atlas
               </span>
             </div>
           )}
-          {onClose ? (
+
+          <div className="flex min-w-0 items-center gap-0.5">
+            {userLabel ? (
+              <p
+                className="max-w-[38vw] min-w-0 truncate font-mono text-[10px] text-arena sm:max-w-[200px]"
+                title={userLabel}
+              >
+                {userLabel}
+              </p>
+            ) : null}
             <button
               type="button"
-              onClick={onClose}
-              aria-label="Cerrar lista"
-              className="inline-flex size-11 items-center justify-center text-arena transition-colors hover:text-papel"
+              onClick={() => void handleSignOut()}
+              disabled={signingOut}
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              className="inline-flex size-9 shrink-0 items-center justify-center text-arena transition-colors hover:text-papel disabled:opacity-60"
             >
-              <X className="size-4" aria-hidden="true" />
+              {signingOut ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <LogOut className="size-4" aria-hidden="true" />
+              )}
             </button>
-          ) : null}
-        </div>
-
-        <div className="mt-2 flex items-center justify-between gap-2">
-          {userLabel ? (
-            <p className="min-w-0 truncate font-mono text-[11px] text-arena">
-              {userLabel}
-            </p>
-          ) : (
-            <span />
-          )}
-          <button
-            type="button"
-            onClick={() => void handleSignOut()}
-            disabled={signingOut}
-            className="inline-flex h-11 shrink-0 items-center gap-1.5 px-1 text-xs text-arena transition-colors hover:text-papel disabled:opacity-60"
-          >
-            <LogOut className="size-3.5" aria-hidden="true" />
-            Cerrar sesión
-          </button>
+            {onClose ? (
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Cerrar lista"
+                title="Cerrar lista"
+                className="inline-flex size-9 shrink-0 items-center justify-center text-arena transition-colors hover:text-papel"
+              >
+                <X className="size-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         </div>
       </header>
 
-      <div className="shrink-0 border-b border-linea px-4 py-3">
-        <p
-          className="font-mono text-[11px] leading-relaxed tracking-[0.08em] text-papel uppercase"
-          title={`Porcentaje calculado sobre ${COUNTRY_COUNT} países`}
-        >
+      <div className="shrink-0 border-b border-linea px-3 py-1.5">
+        <p className="font-mono text-[10px] leading-tight tracking-[0.06em] text-papel uppercase">
           {plural(stats.countries, "País", "Países")} ·{" "}
           {plural(stats.cities, "Ciudad", "Ciudades")}
-          {stats.points > 0 ? ` · ${plural(stats.points, "Lugar", "Lugares")}` : ""}{" "}
-          · {stats.percentage} % del mundo
-        </p>
-        <p className="mt-1 text-[11px] leading-snug text-arena">
-          Porcentaje sobre {COUNTRY_COUNT} países. Ciudades y lugares visitados
-          cuentan también para su país.
+          {stats.points > 0
+            ? ` · ${plural(stats.points, "Lugar", "Lugares")}`
+            : ""}{" "}
+          <span className="text-arena">· {stats.percentage} % del mundo</span>
         </p>
       </div>
 
-      <div className="shrink-0 space-y-3 border-b border-linea px-4 py-3">
-        <div className="relative">
-          <label htmlFor="list-filter" className="sr-only">
-            Filtrar lugares visitados
+      <div className="shrink-0 space-y-2 border-b border-linea px-3 py-2">
+        <div className="flex items-center gap-2">
+          <div className="relative min-w-0 flex-1">
+            <label htmlFor="list-filter" className="sr-only">
+              Filtrar lugares visitados
+            </label>
+            <Search
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-arena"
+            />
+            <input
+              id="list-filter"
+              type="search"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Buscar país o lugar…"
+              className="h-9 w-full border border-linea bg-tinta-3 pr-2 pl-8 text-base text-papel placeholder:text-arena/60 outline-none focus-visible:border-kraft sm:text-sm"
+            />
+          </div>
+          <label htmlFor="list-sort" className="sr-only">
+            Ordenar lugares
           </label>
-          <Search
-            aria-hidden="true"
-            className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-arena"
-          />
-          <input
-            id="list-filter"
-            type="search"
-            value={query}
-            onChange={(event) => setQuery(event.target.value)}
-            placeholder="Filtrar por nombre o país…"
-            className="h-11 w-full border border-linea bg-tinta-3 pr-3 pl-9 text-base text-papel placeholder:text-arena/60 outline-none focus-visible:border-kraft sm:text-sm"
-          />
+          <select
+            id="list-sort"
+            aria-label="Ordenar lugares"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortKey)}
+            className="h-9 w-[8.5rem] shrink-0 border border-linea bg-tinta-3 px-2 text-base text-papel outline-none focus-visible:border-kraft sm:text-sm"
+          >
+            <option value="recent">Más reciente</option>
+            <option value="name">Nombre</option>
+            <option value="country">País</option>
+          </select>
         </div>
 
         <fieldset>
@@ -371,7 +370,7 @@ export function VisitedList({
                 type="button"
                 aria-pressed={filter === item.value}
                 onClick={() => setFilter(item.value)}
-                className={`h-10 px-1 text-xs transition-colors ${
+                className={`h-8 px-1 text-[11px] transition-colors ${
                   filter === item.value
                     ? "bg-kraft font-bold text-tinta"
                     : "bg-tinta-2 text-arena hover:bg-tinta-3 hover:text-papel"
@@ -382,44 +381,25 @@ export function VisitedList({
             ))}
           </div>
         </fieldset>
-
-        <div className="flex items-center gap-2">
-          <label
-            htmlFor="list-sort"
-            className="font-mono text-[10px] tracking-[0.14em] text-arena uppercase"
-          >
-            Orden
-          </label>
-          <select
-            id="list-sort"
-            value={sort}
-            onChange={(event) => setSort(event.target.value as SortKey)}
-            className="h-11 flex-1 border border-linea bg-tinta-3 px-2.5 text-sm text-papel outline-none focus-visible:border-kraft"
-          >
-            <option value="recent">Más reciente</option>
-            <option value="name">Nombre</option>
-            <option value="country">País</option>
-          </select>
-        </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-none px-3 pb-2">
         {error ? (
           <p
             role="alert"
-            className="mt-4 border border-ladrillo bg-ladrillo/10 p-3 text-sm leading-relaxed text-papel"
+            className="mt-3 border border-ladrillo bg-ladrillo/10 p-2.5 text-sm leading-relaxed text-papel"
           >
             {error}
           </p>
         ) : null}
 
         {loading ? (
-          <ul role="status" aria-label="Cargando lugares visitados" className="mt-2">
+          <ul role="status" aria-label="Cargando lugares visitados" className="mt-1">
             {[0, 1, 2].map((item) => (
               <li
                 key={item}
                 aria-hidden="true"
-                className="border-b border-linea py-4"
+                className="border-b border-linea py-3"
               >
                 <div className="h-3 w-1/3 animate-pulse bg-tinta-3" />
                 <div className="mt-2 h-2.5 w-1/2 animate-pulse bg-tinta-3" />
@@ -427,11 +407,11 @@ export function VisitedList({
             ))}
           </ul>
         ) : places.length === 0 ? (
-          <p className="py-8 text-sm leading-relaxed text-arena">
+          <p className="py-6 text-sm leading-relaxed text-arena">
             Aún no has marcado nada. Busca un lugar o pulsa en el mapa.
           </p>
         ) : groups.length === 0 ? (
-          <div className="py-8">
+          <div className="py-6">
             <p role="status" className="text-sm leading-relaxed text-arena">
               No hay lugares que coincidan con el filtro.
             </p>
@@ -441,7 +421,7 @@ export function VisitedList({
                 setQuery("");
                 setFilter("all");
               }}
-              className="mt-3 inline-flex h-11 items-center border border-linea px-3 text-sm text-papel transition-colors hover:border-kraft"
+              className="mt-3 inline-flex h-10 items-center border border-linea px-3 text-sm text-papel transition-colors hover:border-kraft"
             >
               Limpiar filtros
             </button>
@@ -451,21 +431,21 @@ export function VisitedList({
             {groups.map(({ group, children }, index) => (
               <li
                 key={group.countryCode}
-                className="border-b border-linea py-1 last:border-b-0"
+                className="border-b border-linea last:border-b-0"
               >
                 <button
                   type="button"
                   onClick={() => openCountry(group)}
-                  className="group flex w-full items-start gap-3 py-2.5 text-left transition-colors hover:bg-tinta-3 focus-visible:bg-tinta-3"
+                  className="group flex w-full items-start gap-2.5 py-2 text-left transition-colors hover:bg-tinta-3 focus-visible:bg-tinta-3"
                 >
-                  <span className="mt-1 w-7 shrink-0 font-mono text-[11px] tracking-[0.06em] text-arena">
+                  <span className="mt-0.5 w-6 shrink-0 font-mono text-[10px] tracking-[0.06em] text-arena">
                     {String(index + 1).padStart(3, "0")}
                   </span>
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate font-display text-lg leading-snug text-papel group-hover:text-kraft">
+                    <span className="block truncate font-display text-base leading-tight text-papel group-hover:text-kraft">
                       {group.countryName}
                     </span>
-                    <span className="mt-0.5 block truncate font-mono text-[10px] tracking-[0.08em] text-arena uppercase">
+                    <span className="mt-0.5 block truncate font-mono text-[9px] leading-tight tracking-[0.08em] text-arena uppercase">
                       {PLACE_TYPE_LABEL.country} · {group.countryCode}
                       {!group.countryPlace ? " · Por ciudades" : ""}
                       {group.countryPlace?.visitedAt
@@ -478,26 +458,25 @@ export function VisitedList({
                 {children.length > 0 ? (
                   <ol
                     aria-label={`Ciudades y lugares de ${group.countryName}`}
-                    className="mb-1 ml-7 border-l border-linea pl-3"
+                    className="mb-1 ml-6 border-l border-linea pl-2.5"
                   >
                     {children.map((child) => (
                       <li key={child.id}>
                         <button
                           type="button"
                           onClick={() => openPlace(child)}
-                          className="group flex w-full items-start gap-2.5 py-2 text-left transition-colors hover:bg-tinta-3 focus-visible:bg-tinta-3"
+                          className="group flex w-full items-start gap-2 py-1.5 text-left transition-colors hover:bg-tinta-3 focus-visible:bg-tinta-3"
                         >
                           <span
                             aria-hidden="true"
-                            className="mt-2 block size-1.5 shrink-0 rotate-45 border border-kraft bg-kraft/35"
+                            className="mt-1.5 block size-1.5 shrink-0 rotate-45 border border-kraft bg-kraft/35"
                           />
                           <span className="min-w-0 flex-1">
-                            <span className="block truncate text-base leading-snug text-papel group-hover:text-kraft">
+                            <span className="block truncate text-[15px] leading-tight text-papel group-hover:text-kraft">
                               {child.name}
                             </span>
-                            <span className="mt-0.5 block truncate font-mono text-[10px] tracking-[0.08em] text-arena uppercase">
-                              {PLACE_TYPE_LABEL[child.type]} ·{" "}
-                              {child.countryCode}
+                            <span className="mt-0.5 block truncate font-mono text-[9px] leading-tight tracking-[0.08em] text-arena uppercase">
+                              {PLACE_TYPE_LABEL[child.type]} · {child.countryCode}
                               {child.visitedAt ? ` · ${child.visitedAt}` : ""}
                             </span>
                           </span>
@@ -511,14 +490,6 @@ export function VisitedList({
           </ol>
         )}
       </div>
-
-      <p className="shrink-0 border-t border-linea px-4 pt-2 pb-2 font-mono text-[10px] leading-relaxed tracking-[0.04em] text-arena uppercase">
-        {loading
-          ? "Cargando…"
-          : filter === "all" && places.length === 0
-            ? "0 registros"
-            : footerText}
-      </p>
     </div>
   );
 }
