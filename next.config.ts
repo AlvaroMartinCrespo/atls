@@ -5,6 +5,11 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   compress: true,
   images: {
+    // En Cloudflare Workers la optimización de imágenes de Next requiere el
+    // binding `IMAGES` (Cloudflare Images, de pago) o un loader propio. Las
+    // miniaturas de Wikimedia ya llegan optimizadas a 800 px, así que se
+    // sirven directamente desde el navegador y funcionan en cualquier plan.
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 86400,
     remotePatterns: [
@@ -57,3 +62,8 @@ const nextConfig: NextConfig = {
 };
 
 export default nextConfig;
+
+import { initOpenNextCloudflareForDev } from "@opennextjs/cloudflare";
+
+// Permite usar los bindings locales de Cloudflare durante `next dev`.
+initOpenNextCloudflareForDev();

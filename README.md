@@ -33,6 +33,7 @@
 | Animación | `motion` para la hoja inferior y animaciones CSS propias para entradas breves |
 | Iconos | `lucide-react` |
 | Validación | `zod` |
+| Despliegue | Cloudflare Workers con `@opennextjs/cloudflare` + cron diario |
 | Geocodificación | Photon (búsqueda) + Nominatim (respaldo y geocodificación inversa) |
 | Fotos | Wikidata (P18, P373, SPARQL UNESCO) + Wikipedia en español (`media-list`) + Wikimedia Commons |
 
@@ -68,6 +69,8 @@ Todas son opcionales para desarrollo; para sincronizar de verdad necesitas las p
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Verificación de Google Search Console (opcional). |
 | `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Verificación de Bing Webmaster Tools (opcional). |
 
+Sin variables de Firebase la app **no falla**: arranca en modo demo, el login con Google/email queda desactivado y `/api/health` responde `200` con `firebaseConfigured: false`. En Cloudflare las `NEXT_PUBLIC_*` se incrustan en el build, así que si las añades después hay que relanzar el despliegue.
+
 ### Configurar Firebase (modo real)
 
 1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com) y añade una app web.
@@ -82,6 +85,12 @@ Reglas de seguridad incluidas:
 - Cada usuario solo puede leer y escribir `users/{uid}` y `users/{uid}/places/{placeId}`.
 - La creación/actualización de lugares valida campos, tipos, rangos de coordenadas y longitudes.
 - Todo lo no contemplado se deniega.
+
+### Tiempo real (WebSockets) y persistencia
+
+- **WebSockets / tiempo real:** no hace falta montar un servidor WebSocket propio. Firestore usa `onSnapshot` en `src/lib/firebase/places.ts`, que mantiene un canal en tiempo real (WebSocket gestionado por Firebase, con *long-polling* automático si la red bloquea WebSockets) y sincroniza los lugares al instante entre pestañas/dispositivos. Como el navegador conecta directamente con Firebase, funciona igual detrás de Cloudflare Workers.
+- **¿Se duerme la base de datos?** No. Cloud Firestore es un servicio gestionado *serverless* y no se pausa ni borra datos por inactividad (ni en el plan gratuito Spark). No necesitas un *keepalive* para que siga disponible.
+- **Cron diario (opcional):** aun así hay un Cron Trigger de Cloudflare (`wrangler.jsonc` → `triggers.crons`, 06:00 UTC) que invoca el handler `scheduled` de `worker.mjs` y llama a `GET /api/health`. Sirve como chequeo de salud y para mantener vigilado el worker. Si algún día usas una base de datos que sí se suspenda por inactividad, ese cron ya está listo para hacer el ping diario.
 
 ## Modelo de datos
 
@@ -139,6 +148,7 @@ Todas las llamadas externas pasan por el servidor para cachear y no exponer lóg
   - Photon (`limit=15`, `lang=en`) como fuente principal, con coincidencia local en español para países.
   - Respaldo con Nominatim si Photon no devuelve una coincidencia relevante (consultas de 4+ caracteres), respetando un límite de ~1 petición/segundo.
 - **`GET /api/geocode?lat=...&lng=...`** — geocodificación inversa con Nominatim (`zoom=10`, `accept-language=es`, `extratags=1`) que devuelve ciudad o punto con su QID de Wikidata.
+- **`GET /api/health`** — healthcheck ligero (`{ ok, firebaseConfigured, timestamp }`). Responde también sin variables de Firebase y es lo que consulta el cron diario.
 - **`GET /api/photos?type=country&countryCode=JP`** — fotos de un país: imagen principal (`P18`), categoría de Commons (`P373`) e imágenes de la página de Wikipedia en español en paralelo; después un único lote a Commons para obtener autoría y licencia. Si no reúne suficientes, completa con la categoría de Commons y, como último respaldo, SPARQL a Wikidata de Patrimonio de la Humanidad (`P1435 = Q9259`, `P17 = país`) y atracciones turísticas (`P31 = Q570116`).
 - **`GET /api/photos?type=city&q=Kioto&lat=...&lng=...&wikidataId=Q34600`** — fotos de una ciudad o punto: imagen principal (`P18`), categoría de Commons (`P373`) y página de Wikipedia en paralelo; lote de metadatos a Commons y, si faltan fotos, categoría de Commons y geosearch en 3–5 km.
 - Filtros de calidad: solo JPEG de 1000 px de ancho o más, sin mapas, banderas, escudos, logos, planos ni diagramas.
@@ -165,7 +175,7 @@ Las teselas de OpenFreeMap y las APIs de Wikimedia/Nominatim se usan en su insta
 - `prefers-reduced-motion` desactiva transiciones, animaciones y el vuelo animado del mapa.
 - Mapa cargado en cliente con `next/dynamic(..., { ssr: false })` y retícula de espera; si hay más de 150 puntos se usa una capa nativa de MapLibre en vez de cientos de marcadores HTML.
 - GeoJSON de países de ~120 KB, búsqueda con *debounce* de 300 ms y `AbortController`, caché en memoria de búsquedas y geocodificación inversa.
-- Imágenes optimizadas con `next/image` y `sizes`, miniaturas de 800–960 px servidas por Wikimedia.
+- Imágenes con `next/image` y `sizes`, miniaturas de 800–960 px servidas directamente por Wikimedia con `images.unoptimized: true` para que funcionen en Cloudflare sin el binding de pago `IMAGES`.
 
 ## Estructura del proyecto
 
@@ -205,8 +215,12 @@ src/
 public/
 ├─ data/countries.geojson
 ├─ images/og-cover.jpg
+├─ _headers                   # cabeceras de assets estáticos para Cloudflare
 └─ favicon.svg, icon-*.png, apple-icon.png
 firestore.rules
+wrangler.jsonc                # Worker de Cloudflare, assets y cron diario
+open-next.config.ts           # configuración de @opennextjs/cloudflare
+worker.mjs                    # handler de OpenNext + scheduled (cron)
 scripts/copy-maplibre-worker.mjs  # copia el worker de MapLibre a public/maplibre/
 ```
 
@@ -216,17 +230,30 @@ scripts/copy-maplibre-worker.mjs  # copia el worker de MapLibre a public/maplibr
 | --- | --- |
 | `npm run dev` | Copia el worker de MapLibre y arranca el servidor de desarrollo en <http://localhost:3000>. |
 | `npm run build` | Copia el worker de MapLibre y genera el build de producción. |
-| `npm run start` | Sirve el build de producción. |
+| `npm run start` | Sirve el build de producción en Node. |
+| `npm run deploy` | Compila con OpenNext y despliega el Worker en Cloudflare. |
+| `npm run preview` | Compila y sirve la app en el runtime local de Workers. |
 | `npm run lint` | ESLint (incluye reglas de React Compiler y accesibilidad). |
 | `npm run typecheck` | Comprobación de tipos con TypeScript. |
 
-## Despliegue
+## Despliegue en Cloudflare Workers
 
-1. Sube el repositorio a GitHub e impórtalo en [Vercel](https://vercel.com) (o cualquier plataforma que soporte Next.js 16).
-2. Configura las variables `NEXT_PUBLIC_FIREBASE_*` y `NEXT_PUBLIC_SITE_URL` en el panel de la plataforma.
-3. Añade el dominio final a **Authorized domains** en Firebase Auth y a los orígenes permitidos de la clave web si aplica.
-4. Publica las reglas de Firestore (`firebase deploy --only firestore:rules`).
-5. Comprueba el flujo completo con un usuario nuevo: login con Google, login con email, modo demo, marcar país/ciudad/punto, recargar y ver fotos.
+El proyecto usa el adaptador oficial `@opennextjs/cloudflare`. En Cloudflare los archivos de `public/` se sirven como assets estáticos y `next.config.ts` no aplica sus cabeceras, por eso `public/_headers` añade el cacheo de `/_next/static/*` y `/data/*`.
+
+1. Sube el repositorio a GitHub.
+2. **Opción A — CLI:** ejecuta `npx wrangler login` y después `npm run deploy`.
+3. **Opción B — Workers Builds (Git):** conecta el repo en Cloudflare Workers, usa `npx opennextjs-cloudflare build` como *build command* y `npx wrangler deploy` como *deploy command*.
+4. Configura en Cloudflare las variables `NEXT_PUBLIC_FIREBASE_*` y `NEXT_PUBLIC_SITE_URL` en **Build variables and secrets** (las `NEXT_PUBLIC_*` se incrustan al compilar). Puedes desplegar antes de tenerlas: la app funciona en modo demo y no falla.
+5. Añade el dominio final (y `localhost` para desarrollo) a **Authentication → Settings → Authorized domains** en Firebase.
+6. Publica las reglas de Firestore (`firebase deploy --only firestore:rules`).
+7. Comprueba `/api/health`, el login demo, marcar país/ciudad/punto, recargar y ver fotos.
+
+Notas específicas de Cloudflare:
+
+- **Imágenes:** en Workers la optimización de `next/image` necesita el binding `IMAGES` (Cloudflare Images, de pago) o un *loader* propio; sin él `/_next/image` devuelve error y las fotos no cargan. Aquí se sirven directamente desde Wikimedia con `images.unoptimized: true`. Si más adelante activas Cloudflare Images puedes quitar esa opción y usar un loader `/cdn-cgi/image/...` o añadir el binding `IMAGES`.
+- **Firestore en Workers:** el import de `firebase/firestore` es dinámico y solo ocurre en el navegador. Así se evita que el bundle de servidor evalúe `protobufjs` (usa `new Function`, prohibido en Workers).
+- **Cron:** `wrangler.jsonc` define `triggers.crons` (`0 6 * * *`, 06:00 UTC). El handler `scheduled` de `worker.mjs` llama internamente a `/api/health`. Cámbialo o quítalo si no lo quieres.
+- **Caché ISR/fetch:** sin R2/KV configurados la app funciona igualmente; si quieres caché persistente entre peticiones para las rutas con `revalidate`, añade un bucket R2 y configúralo en `open-next.config.ts` y `wrangler.jsonc`.
 
 ## Créditos
 

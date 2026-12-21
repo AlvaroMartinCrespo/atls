@@ -9,6 +9,10 @@
     "prebuild": "node scripts/copy-maplibre-worker.mjs",
     "build": "next build",
     "start": "next start",
+    "preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "upload": "opennextjs-cloudflare build && opennextjs-cloudflare upload",
+    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit"
   },
@@ -16,6 +20,7 @@
     "@base-ui/react": "^1.9.0",
     "@mantine/core": "^9.9.1",
     "@mantine/hooks": "^9.9.1",
+    "@opennextjs/cloudflare": "^1.21.2",
     "cn": "^0.5.2",
     "firebase": "^13.5.1",
     "lucide-react": "^1.93.0",
@@ -41,7 +46,8 @@
     "postcss-preset-mantine": "^1.18.0",
     "postcss-simple-vars": "^7.0.1",
     "tailwindcss": "^4.3.5",
-    "typescript": "^5.9.3"
+    "typescript": "^5.9.3",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=20.9.0"

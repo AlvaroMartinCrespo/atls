@@ -1,11 +1,4 @@
-import {
-  collection,
-  deleteDoc,
-  doc,
-  onSnapshot,
-  setDoc,
-  type Firestore,
-} from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 import { z } from "zod";
 
 import { DEMO_USER } from "@/lib/auth/demo";
@@ -93,60 +86,80 @@ export function subscribePlaces(
   onChange: (places: VisitedPlace[]) => void,
   onError?: (error: Error) => void,
 ): () => void {
-  const db = getFirebaseDb();
+  let cancelado = false;
+  let unsubscribeFirestore: (() => void) | null = null;
+  let unsubscribeLocal: (() => void) | null = null;
 
-  if (shouldUseLocalStore(uid, db) || !db) {
-    let cancelado = false;
-    const emit = () => {
-      if (!cancelado) {
-        onChange(readLocalPlaces(uid));
-      }
-    };
+  void (async () => {
+    const db = await getFirebaseDb();
+    if (cancelado) return;
 
-    queueMicrotask(emit);
+    if (shouldUseLocalStore(uid, db) || !db) {
+      const emit = () => {
+        if (!cancelado) {
+          onChange(readLocalPlaces(uid));
+        }
+      };
 
-    const onLocalChange = (event: Event) => {
-      if (
-        event instanceof CustomEvent &&
-        (event.detail as { uid?: string } | null)?.uid === uid
-      ) {
-        emit();
-      }
-    };
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === localKey(uid)) {
-        emit();
-      }
-    };
+      queueMicrotask(emit);
 
-    window.addEventListener(LOCAL_PLACES_EVENT, onLocalChange);
-    window.addEventListener("storage", onStorage);
+      const onLocalChange = (event: Event) => {
+        if (
+          event instanceof CustomEvent &&
+          (event.detail as { uid?: string } | null)?.uid === uid
+        ) {
+          emit();
+        }
+      };
+      const onStorage = (event: StorageEvent) => {
+        if (event.key === localKey(uid)) {
+          emit();
+        }
+      };
 
-    return () => {
-      cancelado = true;
-      window.removeEventListener(LOCAL_PLACES_EVENT, onLocalChange);
-      window.removeEventListener("storage", onStorage);
-    };
-  }
+      window.addEventListener(LOCAL_PLACES_EVENT, onLocalChange);
+      window.addEventListener("storage", onStorage);
 
-  const placesRef = collection(db, "users", uid, "places");
+      unsubscribeLocal = () => {
+        window.removeEventListener(LOCAL_PLACES_EVENT, onLocalChange);
+        window.removeEventListener("storage", onStorage);
+      };
+      return;
+    }
 
-  return onSnapshot(
-    placesRef,
-    (snapshot) => {
-      const places = snapshot.docs
-        .map((item) => mapDoc(item.id, item.data() as Record<string, unknown>))
-        .filter((place): place is VisitedPlace => place !== null);
-      onChange(places);
-    },
-    (error) => {
-      onError?.(error);
-    },
-  );
+    // Import dinámico para no cargar Firestore en el servidor (Cloudflare).
+    const { collection, onSnapshot } = await import("firebase/firestore");
+    if (cancelado) return;
+
+    const placesRef = collection(db, "users", uid, "places");
+
+    unsubscribeFirestore = onSnapshot(
+      placesRef,
+      (snapshot) => {
+        const places = snapshot.docs
+          .map((item) => mapDoc(item.id, item.data() as Record<string, unknown>))
+          .filter((place): place is VisitedPlace => place !== null);
+        onChange(places);
+      },
+      (error) => {
+        onError?.(error);
+      },
+    );
+  })().catch((error: unknown) => {
+    if (!cancelado) {
+      onError?.(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+
+  return () => {
+    cancelado = true;
+    unsubscribeFirestore?.();
+    unsubscribeLocal?.();
+  };
 }
 
 export async function markVisited(uid: string, place: VisitedPlace): Promise<void> {
-  const db = getFirebaseDb();
+  const db = await getFirebaseDb();
 
   if (shouldUseLocalStore(uid, db) || !db) {
     const places = readLocalPlaces(uid).filter((item) => item.id !== place.id);
@@ -155,6 +168,7 @@ export async function markVisited(uid: string, place: VisitedPlace): Promise<voi
     return;
   }
 
+  const { doc, setDoc } = await import("firebase/firestore");
   await setDoc(
     doc(db, "users", uid, "places", place.id),
     toFirestoreData(place),
@@ -167,7 +181,7 @@ export async function updatePlace(uid: string, place: VisitedPlace): Promise<voi
 }
 
 export async function unmarkVisited(uid: string, placeId: string): Promise<void> {
-  const db = getFirebaseDb();
+  const db = await getFirebaseDb();
 
   if (shouldUseLocalStore(uid, db) || !db) {
     const places = readLocalPlaces(uid).filter((item) => item.id !== placeId);
@@ -175,5 +189,6 @@ export async function unmarkVisited(uid: string, placeId: string): Promise<void>
     return;
   }
 
+  const { deleteDoc, doc } = await import("firebase/firestore");
   await deleteDoc(doc(db, "users", uid, "places", placeId));
 }
