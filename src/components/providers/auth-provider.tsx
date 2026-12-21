@@ -10,7 +10,6 @@ import {
 import {
   GoogleAuthProvider,
   onAuthStateChanged,
-  signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
   type User as FirebaseUser,
@@ -82,17 +81,6 @@ export function AuthProvider({ children }: AuthProviderProps) {
     return unsubscribe;
   }, []);
 
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    const auth = getFirebaseAuth();
-
-    if (!auth) {
-      throw createNotConfiguredError();
-    }
-
-    clearDemoSession();
-    await signInWithEmailAndPassword(auth, email.trim(), password);
-  }, []);
-
   const signInWithGoogle = useCallback(async () => {
     const auth = getFirebaseAuth();
 
@@ -133,12 +121,11 @@ export function AuthProvider({ children }: AuthProviderProps) {
       user,
       loading,
       firebaseEnabled: isFirebaseConfigured,
-      signInWithEmail,
       signInWithGoogle,
       signInDemo,
       signOut,
     }),
-    [user, loading, signInWithEmail, signInWithGoogle, signInDemo, signOut],
+    [user, loading, signInWithGoogle, signInDemo, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

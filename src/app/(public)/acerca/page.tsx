@@ -56,13 +56,14 @@ const sources = [
 ] as const;
 
 const included = [
-  "Login con Google y email mediante Firebase Auth",
+  "Login solo con Google mediante Firebase Auth",
+  "Nombre visible personalizado: te lo pedimos la primera vez que entras",
   "Mapa oscuro con retícula cada 30° y zoom accesible",
   "Lista jerárquica: cada país agrupa sus ciudades y lugares visitados",
   "Países marcados, países con solo ciudades visitadas y puntos libres",
   "Buscador con teclado (atajo /) y navegación por flechas",
   "Panel de fotos con autor y licencia, y lista de lugares con filtros",
-  "Diseño responsive con hoja inferior en móvil y atajos de teclado",
+  "Diseño responsive con hoja inferior y barra flotante en móvil",
 ] as const;
 
 export default function AcercaPage() {
@@ -87,7 +88,7 @@ export default function AcercaPage() {
           }}
         />
 
-        <Container className="relative z-10 py-16 sm:py-20">
+        <Container className="relative z-10 py-12 sm:py-20">
           <header className="max-w-2xl">
             <p className="font-mono text-[11px] tracking-[0.22em] text-arena uppercase">
               Acerca · {siteConfig.name}
@@ -117,7 +118,7 @@ export default function AcercaPage() {
             </div>
           </header>
 
-          <section aria-labelledby="como-funciona" className="mt-20">
+          <section aria-labelledby="como-funciona" className="mt-12 sm:mt-20">
             <h2
               id="como-funciona"
               className="font-mono text-[11px] tracking-[0.22em] text-arena uppercase"
@@ -128,7 +129,7 @@ export default function AcercaPage() {
               {steps.map((step) => {
                 const Icon = step.icon;
                 return (
-                  <article key={step.number} className="bg-tinta-2 p-6">
+                  <article key={step.number} className="bg-tinta-2 p-5 sm:p-6">
                     <div className="flex items-center justify-between">
                       <span className="font-mono text-xs tracking-[0.14em] text-kraft">
                         {step.number}
@@ -147,7 +148,7 @@ export default function AcercaPage() {
             </div>
           </section>
 
-          <div className="mt-20 grid gap-12 lg:grid-cols-[1.1fr_0.9fr]">
+          <div className="mt-12 grid gap-10 sm:mt-20 sm:gap-12 lg:grid-cols-[1.1fr_0.9fr]">
             <section aria-labelledby="incluye">
               <h2
                 id="incluye"

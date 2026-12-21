@@ -12,6 +12,7 @@ import {
 
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { MantineProvider } from "@/components/providers/mantine-provider";
+import { ProfileProvider } from "@/components/providers/profile-provider";
 import { JsonLd } from "@/components/seo/json-ld";
 import { buildRootJsonLd } from "@/lib/seo/json-ld";
 import { absoluteImageUrl } from "@/lib/seo/metadata";
@@ -165,7 +166,9 @@ export default function RootLayout({ children }: RootLayoutProps) {
       </head>
       <body className="min-h-dvh bg-tinta text-papel antialiased">
         <MantineProvider>
-          <AuthProvider>{children}</AuthProvider>
+          <AuthProvider>
+            <ProfileProvider>{children}</ProfileProvider>
+          </AuthProvider>
         </MantineProvider>
       </body>
     </html>

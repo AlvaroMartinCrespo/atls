@@ -123,6 +123,11 @@ export function MobilePlaceSheet({
           onClose={onClose}
           onAnnounce={onAnnounce}
         />
+        {/* Espacio para que el contenido no quede tapado por la barra flotante. */}
+        <div
+          aria-hidden="true"
+          className="h-[calc(4.75rem+env(safe-area-inset-bottom))]"
+        />
       </div>
     </motion.section>
   );

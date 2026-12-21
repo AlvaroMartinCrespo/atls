@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 import { AuthGuard } from "@/components/auth/auth-guard";
+import { ProfileGate } from "@/components/auth/profile-gate";
 
 export const metadata: Metadata = {
   title: "Mi atlas",
@@ -20,5 +21,9 @@ type AppLayoutProps = Readonly<{
 }>;
 
 export default function AppLayout({ children }: AppLayoutProps) {
-  return <AuthGuard>{children}</AuthGuard>;
+  return (
+    <AuthGuard>
+      <ProfileGate>{children}</ProfileGate>
+    </AuthGuard>
+  );
 }

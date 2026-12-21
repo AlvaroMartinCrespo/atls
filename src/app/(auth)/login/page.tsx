@@ -15,7 +15,7 @@ export default function LoginPage() {
   return (
     <main
       id="contenido"
-      className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-tinta px-5 py-10 sm:px-6"
+      className="relative flex min-h-dvh w-full flex-col items-center justify-center overflow-hidden bg-tinta px-4 py-10 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-6"
     >
       {/* Retícula de lámina cartográfica de fondo */}
       <div
@@ -33,7 +33,7 @@ export default function LoginPage() {
           <p className="font-mono text-[11px] tracking-[0.22em] text-arena uppercase">
             Atlas personal · 01
           </p>
-          <h1 className="mt-2 font-display text-5xl leading-none font-semibold text-papel">
+          <h1 className="mt-2 font-display text-4xl leading-none font-semibold text-papel sm:text-5xl">
             {siteConfig.name}
           </h1>
           <p className="mt-4 text-base leading-relaxed text-arena">

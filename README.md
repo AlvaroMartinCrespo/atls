@@ -16,9 +16,9 @@
 - **Panel de lugar** con hoja de contactos de fotos de **Wikidata + Wikimedia Commons**, siempre con autor, licencia y enlace al archivo original.
 - **Nota y fecha de visita** opcionales por lugar.
 - **Lista de lugares visitados jerárquica**: cada país agrupa debajo sus ciudades y lugares, con buscador, filtro por tipo, ordenación y cifras en mono: `N PAÍSES · N CIUDADES · X % DEL MUNDO` (sobre 195 países).
-- **Login** con Google, email/contraseña o **modo demo** local (sin configurar Firebase).
-- **Diseño editorial** plano: tinta cálida casi negra, papel, arena y un único acento `kraft`; tipografía Spectral + Atkinson Hyperlegible + IBM Plex Mono; esquinas de 2 px, sin sombras ni degradados.
-- **Responsive y accesible**: móvil con hoja inferior arrastrable y pestañas Mapa/Lista; escritorio con panel lateral y lista colapsables; atajos de teclado, `aria-live`, objetivos táctiles de 44 px y `prefers-reduced-motion`.
+- **Login solo con Google** (Firebase Auth). La primera vez que entras te pide un **nombre visible**, que se guarda en tu perfil (`users/{uid}`) y es el que se muestra en la app. Sin Firebase configurado queda el **modo demo** local.
+- **Diseño editorial** plano: tinta cálida casi negra, papel, arena y un único acento `kraft`; tipografía Spectral + Atkinson Hyperlegible + IBM Plex Mono; esquinas de 2 px, sin sombras ni degradados (salvo la barra flotante *liquid glass* del móvil).
+- **Responsive y accesible**: en móvil la hoja de detalle es arrastrable y la navegación inferior Mapa/Lista es una barra flotante de vidrio esmerilado; Lista es una página propia (`/lista`). En escritorio hay panel lateral y lista colapsables; atajos de teclado, `aria-live`, objetivos táctiles de 44 px y `prefers-reduced-motion`.
 
 ## Stack
 
@@ -29,7 +29,7 @@
 | Mapa | MapLibre GL JS + `react-map-gl/maplibre` + OpenFreeMap |
 | Buscador | Mantine `Combobox` (solo capa de componentes; el resto es UI propia) |
 | Estado | Zustand (selección) + hooks propios (lugares) |
-| Autenticación y datos | Firebase Auth (Google + email) y Cloud Firestore; respaldo `localStorage` en modo demo |
+| Autenticación y datos | Firebase Auth (solo Google) y Cloud Firestore; respaldo `localStorage` en modo demo |
 | Animación | `motion` para la hoja inferior y animaciones CSS propias para entradas breves |
 | Iconos | `lucide-react` |
 | Validación | `zod` |
@@ -69,20 +69,22 @@ Todas son opcionales para desarrollo; para sincronizar de verdad necesitas las p
 | `NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION` | Verificación de Google Search Console (opcional). |
 | `NEXT_PUBLIC_BING_SITE_VERIFICATION` | Verificación de Bing Webmaster Tools (opcional). |
 
-Sin variables de Firebase la app **no falla**: arranca en modo demo, el login con Google/email queda desactivado y `/api/health` responde `200` con `firebaseConfigured: false`. En Cloudflare las `NEXT_PUBLIC_*` se incrustan en el build, así que si las añades después hay que relanzar el despliegue.
+Sin variables de Firebase la app **no falla**: arranca en modo demo, el login con Google queda desactivado (se ofrece el acceso demo) y `/api/health` responde `200` con `firebaseConfigured: false`. En Cloudflare las `NEXT_PUBLIC_*` se incrustan en el build, así que si las añades después hay que relanzar el despliegue.
+
+Las claves web de Firebase (`NEXT_PUBLIC_FIREBASE_*`) son de configuración pública del cliente, no secretos de servidor; aun así conviene añadirlas tú en `.env.local` y en Cloudflare, y restringir el dominio en Google Cloud/Firebase. No hace falta pegarlas en el chat ni en el repositorio.
 
 ### Configurar Firebase (modo real)
 
 1. Crea un proyecto en [Firebase Console](https://console.firebase.google.com) y añade una app web.
 2. Copia los valores de la app web a `.env.local` (`NEXT_PUBLIC_FIREBASE_*`).
-3. En **Authentication → Sign-in method**, activa **Google** (elige un correo de soporte) y **Email/Password**.
+3. En **Authentication → Sign-in method**, activa **Google** (elige un correo de soporte). No hace falta Email/Password.
 4. En **Authentication → Settings → Authorized domains**, añade tu dominio de producción y `localhost`.
 5. Crea la base de datos **Cloud Firestore** (modo producción) y publica las reglas de `firestore.rules` (con Firebase CLI: `firebase deploy --only firestore:rules`).
-6. Reinicia `npm run dev`. El formulario de login habilitará Google y email/contraseña automáticamente.
+6. Reinicia `npm run dev`. El formulario de login mostrará únicamente «Entrar con Google» y, tras entrar, pedirá el nombre visible.
 
 Reglas de seguridad incluidas:
 
-- Cada usuario solo puede leer y escribir `users/{uid}` y `users/{uid}/places/{placeId}`.
+- Cada usuario solo puede leer y escribir `users/{uid}` (perfil con `displayName`) y `users/{uid}/places/{placeId}`.
 - La creación/actualización de lugares valida campos, tipos, rangos de coordenadas y longitudes.
 - Todo lo no contemplado se deniega.
 
@@ -93,6 +95,16 @@ Reglas de seguridad incluidas:
 - **Cron diario (opcional):** aun así hay un Cron Trigger de Cloudflare (`wrangler.jsonc` → `triggers.crons`, 06:00 UTC) que invoca el handler `scheduled` de `worker.mjs` y llama a `GET /api/health`. Sirve como chequeo de salud y para mantener vigilado el worker. Si algún día usas una base de datos que sí se suspenda por inactividad, ese cron ya está listo para hacer el ping diario.
 
 ## Modelo de datos
+
+El perfil del usuario (nombre visible) vive en `users/{uid}`:
+
+```ts
+{
+  displayName: string;     // 2–40 caracteres, elegido tras iniciar sesión
+  createdAt: number;       // ms
+  updatedAt: number;       // ms
+}
+```
 
 Cada lugar visitado es un documento en Firestore:
 
@@ -183,30 +195,35 @@ Las teselas de OpenFreeMap y las APIs de Wikimedia/Nominatim se usan en su insta
 src/
 ├─ app/
 │  ├─ (app)/
-│  │  ├─ layout.tsx          # AuthGuard + noindex
-│  │  └─ page.tsx            # AtlasApp
-│  ├─ (auth)/login/page.tsx  # Login (Google, email, demo)
+│  │  ├─ layout.tsx          # AuthGuard + ProfileGate + noindex
+│  │  ├─ page.tsx            # AtlasApp
+│  │  └─ lista/page.tsx      # Lista como página propia (móvil)
+│  ├─ (auth)/login/page.tsx  # Login solo con Google (+ demo sin Firebase)
 │  ├─ (public)/
 │  │  ├─ layout.tsx          # Header/footer editorial
 │  │  └─ acerca/page.tsx     # Página pública indexable
 │  ├─ api/
+│  │  ├─ health/route.ts     # Healthcheck para el cron de Cloudflare
 │  │  ├─ geocode/route.ts
 │  │  └─ photos/route.ts
-│  ├─ globals.css            # Tokens atls + Mantine + MapLibre
+│  ├─ globals.css            # Tokens atls + Mantine + MapLibre + liquid glass
 │  ├─ layout.tsx             # Fuentes, metadata y providers
 │  ├─ manifest.ts, robots.ts, sitemap.ts, feed.xml, llms.txt
 ├─ components/
 │  ├─ atlas/AtlasApp.tsx     # Shell responsive (móvil / tablet / escritorio)
+│  ├─ atlas/AtlasListPage.tsx
+│  ├─ atlas/MobileTabBar.tsx # Barra flotante Mapa/Lista (liquid glass)
 │  ├─ atlas/MobilePlaceSheet.tsx
+│  ├─ auth/                  # LoginForm, NameSetup, ProfileGate, AuthGuard
 │  ├─ map/                   # WorldMap, VisitedLayers, MapStyle, MapCorners
 │  ├─ place/                 # PlacePanel, PhotoGrid, PhotoDialog
 │  ├─ search/PlaceSearch.tsx
 │  ├─ list/VisitedList.tsx
-│  ├─ auth/, layout/, providers/, seo/, icons/
-├─ hooks/                    # useAuth, useVisitedPlaces, useMediaQuery
+│  ├─ layout/, providers/, seo/, icons/
+├─ hooks/                    # useAuth, useProfile, useVisitedPlaces, useMediaQuery
 ├─ lib/
 │  ├─ auth/                  # Contexto, tipos, errores, demo
-│  ├─ firebase/              # Cliente y CRUD de lugares
+│  ├─ firebase/              # Cliente, perfil y CRUD de lugares
 │  ├─ geo/                   # Países, búsqueda y geocodificación inversa
 │  ├─ photos/                # Wikipedia, Wikidata, Commons y servicio de fotos
 │  └─ seo/, site.ts, utils.ts
@@ -246,7 +263,7 @@ El proyecto usa el adaptador oficial `@opennextjs/cloudflare`. En Cloudflare los
 4. Configura en Cloudflare las variables `NEXT_PUBLIC_FIREBASE_*` y `NEXT_PUBLIC_SITE_URL` en **Build variables and secrets** (las `NEXT_PUBLIC_*` se incrustan al compilar). Puedes desplegar antes de tenerlas: la app funciona en modo demo y no falla.
 5. Añade el dominio final (y `localhost` para desarrollo) a **Authentication → Settings → Authorized domains** en Firebase.
 6. Publica las reglas de Firestore (`firebase deploy --only firestore:rules`).
-7. Comprueba `/api/health`, el login demo, marcar país/ciudad/punto, recargar y ver fotos.
+7. Comprueba `/api/health`, el login con Google y la pantalla de nombre visible (o el modo demo si aún no hay claves), marcar país/ciudad/punto, recargar y ver fotos.
 
 Notas específicas de Cloudflare:
 

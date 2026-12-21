@@ -266,7 +266,7 @@ export function PlacePanel({
   }
 
   return (
-    <div className="p-5 pb-[calc(1.25rem+env(safe-area-inset-bottom))] sm:p-6">
+    <div className="p-5 sm:p-6">
       <header>
         <div className="flex items-start justify-between gap-3">
           <p className="font-mono text-[11px] tracking-[0.18em] text-arena uppercase">

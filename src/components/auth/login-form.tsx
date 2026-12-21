@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, LogIn, Mail } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { AuthLoading } from "@/components/auth/auth-loading";
 import { useAuth } from "@/hooks/use-auth";
 import { getAuthErrorMessage } from "@/lib/auth/errors";
-import { cn } from "@/lib/utils";
 
-type PendingAction = "google" | "credentials" | "demo" | null;
+type PendingAction = "google" | "demo" | null;
 
 function GoogleGlyph({ className }: { className?: string }) {
   return (
@@ -24,55 +23,11 @@ function GoogleGlyph({ className }: { className?: string }) {
   );
 }
 
-const inputClass =
-  "h-11 w-full border border-linea bg-tinta-3 px-3 text-base text-papel placeholder:text-arena/60 transition-colors outline-none focus-visible:border-kraft disabled:cursor-not-allowed disabled:opacity-60";
-
-const labelClass =
-  "font-mono text-[11px] tracking-[0.14em] text-arena uppercase";
-
-function Field({
-  id,
-  label,
-  icon,
-  children,
-}: {
-  id: string;
-  label: string;
-  icon: ReactNode;
-  children: ReactNode;
-}) {
-  return (
-    <div className="space-y-2">
-      <label htmlFor={id} className={labelClass}>
-        {label}
-      </label>
-      <div className="relative">
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-arena"
-        >
-          {icon}
-        </span>
-        {children}
-      </div>
-    </div>
-  );
-}
-
 export function LoginForm() {
   const router = useRouter();
-  const {
-    user,
-    loading,
-    firebaseEnabled,
-    signInWithEmail,
-    signInWithGoogle,
-    signInDemo,
-  } = useAuth();
+  const { user, loading, firebaseEnabled, signInWithGoogle, signInDemo } =
+    useAuth();
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<PendingAction>(null);
 
@@ -102,17 +57,44 @@ export function LoginForm() {
     }
   }
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    void runAction("credentials", () => signInWithEmail(email, password));
-  }
-
   function handleGoogle() {
     void runAction("google", () => signInWithGoogle());
   }
 
   function handleDemo() {
     void runAction("demo", () => signInDemo());
+  }
+
+  if (!firebaseEnabled) {
+    return (
+      <div className="w-full">
+        <p className="text-sm leading-relaxed text-arena">
+          Firebase no está configurado en este entorno. Puedes probar la app en
+          modo demo; tus lugares se guardarán solo en este navegador.
+        </p>
+
+        {error ? (
+          <div
+            role="alert"
+            className="mt-4 border border-ladrillo bg-ladrillo/10 px-3 py-2.5 text-sm leading-snug text-papel"
+          >
+            {error}
+          </div>
+        ) : null}
+
+        <button
+          type="button"
+          onClick={handleDemo}
+          disabled={isPending}
+          className="mt-4 flex h-11 w-full items-center justify-center gap-2 border border-linea bg-tinta-3 px-4 text-sm font-bold text-papel transition-colors hover:border-kraft disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          {pendingAction === "demo" ? (
+            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          ) : null}
+          Probar en modo demo
+        </button>
+      </div>
+    );
   }
 
   return (
@@ -130,7 +112,7 @@ export function LoginForm() {
         type="button"
         onClick={handleGoogle}
         disabled={isPending}
-        className="flex h-11 w-full items-center justify-center gap-2.5 border border-linea bg-tinta-2 px-4 text-sm font-bold text-papel transition-colors hover:border-kraft hover:bg-tinta-3 disabled:cursor-not-allowed disabled:opacity-60"
+        className="flex h-11 w-full items-center justify-center gap-2.5 border border-linea bg-tinta-3 px-4 text-sm font-bold text-papel transition-colors hover:border-kraft disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pendingAction === "google" ? (
           <Loader2 className="size-4 animate-spin" aria-hidden="true" />
@@ -140,102 +122,9 @@ export function LoginForm() {
         Entrar con Google
       </button>
 
-      <div className="my-5 flex items-center gap-3" aria-hidden="true">
-        <span className="h-px flex-1 bg-linea" />
-        <span className="font-mono text-[11px] tracking-[0.14em] text-arena uppercase">
-          o con email
-        </span>
-        <span className="h-px flex-1 bg-linea" />
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-        <Field
-          id="email"
-          label="Email"
-          icon={<Mail className="size-4" />}
-        >
-          <input
-            id="email"
-            name="email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="tu@email.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            disabled={isPending}
-            required
-            className={cn(inputClass, "pl-9")}
-          />
-        </Field>
-
-        <Field
-          id="password"
-          label="Contraseña"
-          icon={<Lock className="size-4" />}
-        >
-          <input
-            id="password"
-            name="password"
-            type={showPassword ? "text" : "password"}
-            autoComplete="current-password"
-            placeholder="••••••••"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            disabled={isPending}
-            required
-            className={cn(inputClass, "pr-11 pl-9")}
-          />
-          <button
-            type="button"
-            onClick={() => setShowPassword((visible) => !visible)}
-            disabled={isPending}
-            aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-            aria-pressed={showPassword}
-            className="absolute top-1/2 right-0.5 inline-flex size-10 -translate-y-1/2 items-center justify-center text-arena transition-colors hover:text-papel disabled:pointer-events-none disabled:opacity-50"
-          >
-            {showPassword ? (
-              <EyeOff className="size-4" aria-hidden="true" />
-            ) : (
-              <Eye className="size-4" aria-hidden="true" />
-            )}
-          </button>
-        </Field>
-
-        <button
-          type="submit"
-          disabled={isPending}
-          className="flex h-11 w-full items-center justify-center gap-2 bg-kraft px-4 text-sm font-bold text-tinta transition-colors hover:bg-kraft-suave disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {pendingAction === "credentials" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : (
-            <LogIn className="size-4" aria-hidden="true" />
-          )}
-          Entrar con email
-        </button>
-      </form>
-
-      <div className="mt-5 border-t border-linea pt-5">
-        <button
-          type="button"
-          onClick={handleDemo}
-          disabled={isPending}
-          className="flex h-11 w-full items-center justify-center gap-2 border border-linea bg-transparent px-4 text-sm text-papel transition-colors hover:border-kraft disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {pendingAction === "demo" ? (
-            <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-          ) : null}
-          Probar en modo demo
-        </button>
-        <p className="mt-3 text-center text-xs leading-relaxed text-arena">
-          {firebaseEnabled
-            ? "El modo demo guarda tus lugares solo en este navegador."
-            : "Firebase no está configurado: el modo demo guarda tus lugares en este navegador. Añade tus claves en .env.local para usar tu cuenta."}
-        </p>
-      </div>
+      <p className="mt-4 text-center text-xs leading-relaxed text-arena">
+        Tras iniciar sesión te pediremos un nombre visible para tu atlas.
+      </p>
     </div>
   );
 }

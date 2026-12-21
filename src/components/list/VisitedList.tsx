@@ -271,14 +271,30 @@ export function VisitedList({
     <div className="flex h-full min-h-0 flex-col bg-tinta-2">
       <header className="shrink-0 border-b border-linea px-4 pt-4 pb-3">
         <div className="flex items-center justify-between gap-2">
-          <div className="flex items-baseline gap-2.5">
-            <span className="font-display text-2xl leading-none font-semibold text-papel">
-              atls
-            </span>
-            <span className="font-mono text-[10px] tracking-[0.16em] text-arena uppercase">
-              mi atlas
-            </span>
-          </div>
+          {onNavigate ? (
+            <button
+              type="button"
+              onClick={onNavigate}
+              aria-label="Volver al mapa"
+              className="flex items-baseline gap-2.5 text-left transition-opacity hover:opacity-85"
+            >
+              <span className="font-display text-2xl leading-none font-semibold text-papel">
+                atls
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.16em] text-arena uppercase">
+                mi atlas
+              </span>
+            </button>
+          ) : (
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display text-2xl leading-none font-semibold text-papel">
+                atls
+              </span>
+              <span className="font-mono text-[10px] tracking-[0.16em] text-arena uppercase">
+                mi atlas
+              </span>
+            </div>
+          )}
           {onClose ? (
             <button
               type="button"
@@ -387,7 +403,7 @@ export function VisitedList({
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+      <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4">
         {error ? (
           <p
             role="alert"
@@ -496,7 +512,7 @@ export function VisitedList({
         )}
       </div>
 
-      <p className="shrink-0 border-t border-linea px-4 pt-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] font-mono text-[10px] leading-relaxed tracking-[0.04em] text-arena uppercase">
+      <p className="shrink-0 border-t border-linea px-4 pt-2 pb-2 font-mono text-[10px] leading-relaxed tracking-[0.04em] text-arena uppercase">
         {loading
           ? "Cargando…"
           : filter === "all" && places.length === 0

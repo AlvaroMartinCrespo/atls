@@ -31,13 +31,13 @@ export function MapCorners({ cursor, selected, zoom }: MapCornersProps) {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute bottom-[calc(64px+env(safe-area-inset-bottom))] left-3 z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 border border-linea bg-tinta-2/95 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] text-arena uppercase sm:bottom-3 sm:left-3 sm:text-[11px]"
+      className="pointer-events-none absolute bottom-[calc(4.75rem+env(safe-area-inset-bottom))] left-3 z-10 flex flex-wrap items-center gap-x-2 gap-y-0.5 border border-linea bg-tinta-2/95 px-2.5 py-1.5 font-mono text-[10px] tracking-[0.08em] text-arena uppercase sm:bottom-3 sm:left-3 sm:text-[11px]"
     >
       <span className="text-papel">{coords}</span>
-      <span>·</span>
-      <span>Z {zoom.toFixed(1)}</span>
-      <span>·</span>
-      <span>{scale}</span>
+      <span className="hidden sm:inline">·</span>
+      <span className="hidden sm:inline">Z {zoom.toFixed(1)}</span>
+      <span className="hidden sm:inline">·</span>
+      <span className="hidden sm:inline">{scale}</span>
       <span className="hidden sm:inline">·</span>
       <span className="hidden sm:inline">Retícula 30°</span>
     </div>

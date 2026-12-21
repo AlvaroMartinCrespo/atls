@@ -1,11 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   List as ListIcon,
   LogOut,
-  Map as MapIcon,
   PanelLeftClose,
   PanelLeftOpen,
   PanelRightClose,
@@ -13,16 +13,16 @@ import {
 } from "lucide-react";
 
 import { MobileSheetPresence } from "@/components/atlas/MobilePlaceSheet";
+import { MobileTabBar } from "@/components/atlas/MobileTabBar";
 import { VisitedList } from "@/components/list/VisitedList";
 import { MapCanvas } from "@/components/map/MapCanvas";
 import { PlacePanel } from "@/components/place/PlacePanel";
 import { PlaceSearch } from "@/components/search/PlaceSearch";
 import { useAuth } from "@/hooks/use-auth";
 import { useMediaQuery } from "@/hooks/use-media-query";
+import { useProfile } from "@/hooks/use-profile";
 import { useVisitedPlaces } from "@/hooks/use-visited-places";
 import { useSelectionStore } from "@/stores/selection";
-
-type MobileTab = "map" | "list";
 
 function isEditableTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
@@ -37,6 +37,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 export default function AtlasApp() {
   const router = useRouter();
   const { user, signOut } = useAuth();
+  const { profile } = useProfile();
   const {
     places,
     loading,
@@ -56,7 +57,6 @@ export default function AtlasApp() {
 
   const [panelOpen, setPanelOpen] = useState(true);
   const [listOpen, setListOpen] = useState(true);
-  const [mobileTab, setMobileTab] = useState<MobileTab>("map");
   const [announcement, setAnnouncement] = useState("");
   const announceTimerRef = useRef<number | null>(null);
 
@@ -86,7 +86,7 @@ export default function AtlasApp() {
       : null);
 
   // Al seleccionar un lugar (render derivado, sin efecto): se abre el panel
-  // en escritorio y se vuelve a la pestaña Mapa en móvil.
+  // en escritorio.
   const [previousSelectionKey, setPreviousSelectionKey] = useState<
     string | null
   >(null);
@@ -94,7 +94,6 @@ export default function AtlasApp() {
     setPreviousSelectionKey(selectionKey);
     if (selectionKey !== null) {
       setPanelOpen(true);
-      setMobileTab("map");
     }
   }
 
@@ -135,7 +134,10 @@ export default function AtlasApp() {
   }, [router, signOut]);
 
   const userLabel =
-    user?.displayName || user?.email || (user ? "Sesión iniciada" : "");
+    profile?.displayName ||
+    user?.displayName ||
+    user?.email ||
+    (user ? "Sesión iniciada" : "");
 
   const visitedPlace = selected ? getPlace(selected.id) : undefined;
   const visitedThroughChildren = Boolean(
@@ -212,6 +214,14 @@ export default function AtlasApp() {
               >
                 {userLabel}
               </span>
+              <Link
+                href="/lista"
+                aria-label="Abrir lista de lugares visitados"
+                title="Lista de lugares"
+                className="inline-flex size-11 items-center justify-center text-arena transition-colors hover:bg-tinta-3 hover:text-papel lg:hidden"
+              >
+                <ListIcon className="size-4" aria-hidden="true" />
+              </Link>
               <button
                 type="button"
                 onClick={() => setListOpen((value) => !value)}
@@ -264,61 +274,7 @@ export default function AtlasApp() {
             onClose={clear}
             onAnnounce={announce}
           />
-
-          {isMobile && mobileTab === "list" ? (
-            <div
-              id="lista-lugares"
-              className="atls-fade absolute inset-0 z-40 flex flex-col bg-tinta-2"
-            >
-              <VisitedList
-                places={places}
-                loading={loading}
-                error={error}
-                userLabel={userLabel}
-                onSignOut={handleSignOut}
-                onNavigate={() => setMobileTab("map")}
-                onClose={() => setMobileTab("map")}
-              />
-            </div>
-          ) : null}
         </div>
-
-        {isMobile ? (
-          <nav
-            aria-label="Vistas del atlas"
-            className="flex shrink-0 border-t border-linea bg-tinta-2 pb-[env(safe-area-inset-bottom)]"
-          >
-            <button
-              type="button"
-              onClick={() => setMobileTab("map")}
-              aria-current={mobileTab === "map" ? "page" : undefined}
-              className={`flex h-11 flex-1 items-center justify-center gap-2 border-r border-linea font-mono text-[11px] tracking-[0.14em] uppercase transition-colors ${
-                mobileTab === "map"
-                  ? "bg-tinta-3 text-papel"
-                  : "text-arena hover:text-papel"
-              }`}
-            >
-              <MapIcon className="size-4" aria-hidden="true" />
-              Mapa
-            </button>
-            <button
-              type="button"
-              onClick={() => setMobileTab("list")}
-              aria-current={mobileTab === "list" ? "page" : undefined}
-              className={`flex h-11 flex-1 items-center justify-center gap-2 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors ${
-                mobileTab === "list"
-                  ? "bg-tinta-3 text-papel"
-                  : "text-arena hover:text-papel"
-              }`}
-            >
-              <ListIcon className="size-4" aria-hidden="true" />
-              Lista
-              <span className="font-mono text-[10px] text-kraft">
-                {places.length > 0 ? places.length : ""}
-              </span>
-            </button>
-          </nav>
-        ) : null}
       </main>
 
       {!isMobile && panelOpen ? (
@@ -330,6 +286,8 @@ export default function AtlasApp() {
           {panel}
         </aside>
       ) : null}
+
+      <MobileTabBar />
 
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement}

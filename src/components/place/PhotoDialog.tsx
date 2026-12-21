@@ -52,7 +52,7 @@ export function PhotoDialog({
       <Dialog.Portal>
         <Dialog.Backdrop className="atls-fade fixed inset-0 z-50 bg-tinta/95" />
         <Dialog.Popup className="atls-fade fixed inset-0 z-50 flex flex-col bg-tinta outline-none">
-          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-linea px-3 sm:px-4">
+          <header className="flex min-h-14 shrink-0 items-center justify-between gap-3 border-b border-linea px-3 pt-[env(safe-area-inset-top)] sm:px-4">
             <p
               aria-hidden="true"
               className="font-mono text-[11px] tracking-[0.14em] text-arena uppercase"
