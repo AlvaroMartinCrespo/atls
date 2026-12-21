@@ -246,7 +246,8 @@ scripts/copy-maplibre-worker.mjs  # copia el worker de MapLibre a public/maplibr
 | Comando | Descripción |
 | --- | --- |
 | `npm run dev` | Copia el worker de MapLibre y arranca el servidor de desarrollo en <http://localhost:3000>. |
-| `npm run build` | Copia el worker de MapLibre y genera el build de producción. |
+| `npm run build` | Copia el worker de MapLibre y genera el build de OpenNext para Cloudflare (incluye `next build`). |
+| `npm run build:next` | Copia el worker de MapLibre y genera solo el build de Next.js (sin empaquetar para Cloudflare). |
 | `npm run start` | Sirve el build de producción en Node. |
 | `npm run deploy` | Compila con OpenNext y despliega el Worker en Cloudflare. |
 | `npm run preview` | Compila y sirve la app en el runtime local de Workers. |
@@ -259,7 +260,7 @@ El proyecto usa el adaptador oficial `@opennextjs/cloudflare`. En Cloudflare los
 
 1. Sube el repositorio a GitHub.
 2. **Opción A — CLI:** ejecuta `npx wrangler login` y después `npm run deploy`.
-3. **Opción B — Workers Builds (Git):** conecta el repo en Cloudflare Workers, usa `npx opennextjs-cloudflare build` como *build command* y `npx wrangler deploy` como *deploy command*.
+3. **Opción B — Workers Builds (Git):** conecta el repo en Cloudflare Workers, usa `npx opennextjs-cloudflare build` (o `npm run build`, que ya genera `.open-next/`) como *build command* y `npx wrangler deploy` como *deploy command*. Un *build command* que solo ejecute `next build` provoca el error `Could not find compiled Open Next config`.
 4. Configura en Cloudflare las variables `NEXT_PUBLIC_FIREBASE_*` y `NEXT_PUBLIC_SITE_URL` en **Build variables and secrets** (las `NEXT_PUBLIC_*` se incrustan al compilar). Puedes desplegar antes de tenerlas: la app funciona en modo demo y no falla.
 5. Añade el dominio final (y `localhost` para desarrollo) a **Authentication → Settings → Authorized domains** en Firebase.
 6. Publica las reglas de Firestore (`firebase deploy --only firestore:rules`).
