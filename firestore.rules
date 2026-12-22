@@ -32,7 +32,7 @@ service cloud.firestore {
 
   function isValidPlace(data) {
     return data.keys().hasAll(['id', 'type', 'name', 'countryCode', 'countryName', 'lat', 'lng', 'createdAt'])
-      && data.keys().hasOnly(['id', 'type', 'name', 'countryCode', 'countryName', 'lat', 'lng', 'createdAt', 'wikidataId', 'visitedAt', 'note'])
+      && data.keys().hasOnly(['id', 'type', 'name', 'countryCode', 'countryName', 'lat', 'lng', 'status', 'createdAt', 'wikidataId', 'visitedAt', 'note'])
       && data.id is string && data.id.size() > 0 && data.id.size() <= 120
       && data.type in ['country', 'city', 'point']
       && data.name is string && data.name.size() > 0 && data.name.size() <= 160
@@ -40,6 +40,7 @@ service cloud.firestore {
       && data.countryName is string && data.countryName.size() <= 160
       && data.lat is number && data.lat >= -90 && data.lat <= 90
       && data.lng is number && data.lng >= -180 && data.lng <= 180
+      && (!data.keys().hasAny(['status']) || data.status in ['visited', 'planned'])
       && data.createdAt is number
       && (!data.keys().hasAny(['wikidataId']) || (data.wikidataId is string && data.wikidataId.matches('^Q[0-9]+$')))
       && (!data.keys().hasAny(['visitedAt']) || (data.visitedAt is string && data.visitedAt.size() <= 10))

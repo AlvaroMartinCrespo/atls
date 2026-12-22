@@ -14,6 +14,14 @@ export const PLACE_TYPE_LABEL_PLURAL: Record<PlaceType, string> = {
   point: "Lugares",
 };
 
+/** Un lugar puede estar ya visitado o pendiente de visitar. */
+export type PlaceStatus = "visited" | "planned";
+
+export const PLACE_STATUS_LABEL: Record<PlaceStatus, string> = {
+  visited: "Visitado",
+  planned: "Previsto",
+};
+
 /** Documento guardado en `users/{uid}/places/{placeId}`. */
 export interface VisitedPlace {
   /** Identificador determinista (ver `makePlaceId`). */
@@ -25,6 +33,8 @@ export interface VisitedPlace {
   countryName: string;
   lat: number;
   lng: number;
+  /** `visited` es el valor de los documentos antiguos sin este campo. */
+  status: PlaceStatus;
   /** QID de Wikidata ("Q34600"), útil para fotos. */
   wikidataId?: string;
   /** Fecha ISO 8601 (YYYY-MM-DD) de la visita, opcional. */
@@ -76,6 +86,9 @@ export function createCandidate(
   };
 }
 
-export function candidateToPlace(candidate: PlaceCandidate): VisitedPlace {
-  return { ...candidate, createdAt: Date.now() };
+export function candidateToPlace(
+  candidate: PlaceCandidate,
+  status: PlaceStatus = "visited",
+): VisitedPlace {
+  return { ...candidate, status, createdAt: Date.now() };
 }

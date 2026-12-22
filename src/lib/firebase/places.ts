@@ -15,6 +15,8 @@ const placeSchema = z.object({
   countryName: z.string(),
   lat: z.number(),
   lng: z.number(),
+  // Los documentos antiguos no tienen `status`: se consideran visitados.
+  status: z.enum(["visited", "planned"]).default("visited"),
   wikidataId: z.string().optional(),
   visitedAt: z.string().optional(),
   note: z.string().optional(),

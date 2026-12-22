@@ -34,21 +34,30 @@ function MapLoading() {
 
 type MapCanvasProps = Readonly<{
   places: VisitedPlace[];
+  plannedPlaces: VisitedPlace[];
   visitedCountryCodes: Set<string>;
   countriesWithCities: Set<string>;
+  plannedCountryCodes: Set<string>;
+  plannedCountriesWithCities: Set<string>;
 }>;
 
 /** Carga el mapa solo en cliente (WebGL) con un fondo de retícula mientras tanto. */
 export function MapCanvas({
   places,
+  plannedPlaces,
   visitedCountryCodes,
   countriesWithCities,
+  plannedCountryCodes,
+  plannedCountriesWithCities,
 }: MapCanvasProps) {
   return (
     <WorldMap
       places={places}
+      plannedPlaces={plannedPlaces}
       visitedCountryCodes={visitedCountryCodes}
       countriesWithCities={countriesWithCities}
+      plannedCountryCodes={plannedCountryCodes}
+      plannedCountriesWithCities={plannedCountriesWithCities}
     />
   );
 }

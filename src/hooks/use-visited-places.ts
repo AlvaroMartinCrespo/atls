@@ -9,20 +9,30 @@ import {
   unmarkVisited,
   updatePlace,
 } from "@/lib/firebase/places";
-import type { PlaceCandidate, VisitedPlace } from "@/types/place";
+import type { PlaceCandidate, PlaceStatus, VisitedPlace } from "@/types/place";
 import { candidateToPlace } from "@/types/place";
 
 export type VisitedPlacesState = {
+  /** Lugares ya visitados. */
   places: VisitedPlace[];
+  /** Lugares marcados como previstos. */
+  plannedPlaces: VisitedPlace[];
   loading: boolean;
   error: string | null;
   /** Países marcados directamente como visitados. */
   visitedCountryCodes: Set<string>;
   /** Países con ciudades/puntos visitados (aunque el país no esté marcado). */
   countriesWithCities: Set<string>;
+  /** Países marcados directamente como previstos. */
+  plannedCountryCodes: Set<string>;
+  /** Países con ciudades/puntos previstos. */
+  plannedCountriesWithCities: Set<string>;
   isVisited: (id: string) => boolean;
+  isPlanned: (id: string) => boolean;
   getPlace: (id: string) => VisitedPlace | undefined;
+  getPlannedPlace: (id: string) => VisitedPlace | undefined;
   toggle: (place: PlaceCandidate) => Promise<void>;
+  togglePlanned: (place: PlaceCandidate) => Promise<void>;
   updateDetails: (place: VisitedPlace) => Promise<void>;
 };
 
@@ -30,14 +40,14 @@ export function useVisitedPlaces(): VisitedPlacesState {
   const { user } = useAuth();
   const uid = user?.uid ?? null;
 
-  const [places, setPlaces] = useState<VisitedPlace[]>([]);
+  const [allPlaces, setAllPlaces] = useState<VisitedPlace[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!uid) {
       const timeout = window.setTimeout(() => {
-        setPlaces([]);
+        setAllPlaces([]);
         setLoading(false);
       }, 0);
       return () => window.clearTimeout(timeout);
@@ -48,7 +58,7 @@ export function useVisitedPlaces(): VisitedPlacesState {
       uid,
       (next) => {
         if (!active) return;
-        setPlaces(next);
+        setAllPlaces(next);
         setLoading(false);
         setError(null);
       },
@@ -68,6 +78,16 @@ export function useVisitedPlaces(): VisitedPlacesState {
     };
   }, [uid]);
 
+  const places = useMemo(
+    () => allPlaces.filter((place) => place.status === "visited"),
+    [allPlaces],
+  );
+
+  const plannedPlaces = useMemo(
+    () => allPlaces.filter((place) => place.status === "planned"),
+    [allPlaces],
+  );
+
   const visitedCountryCodes = useMemo(() => {
     return new Set(
       places
@@ -84,9 +104,30 @@ export function useVisitedPlaces(): VisitedPlacesState {
     );
   }, [places]);
 
+  const plannedCountryCodes = useMemo(() => {
+    return new Set(
+      plannedPlaces
+        .filter((place) => place.type === "country")
+        .map((place) => place.countryCode),
+    );
+  }, [plannedPlaces]);
+
+  const plannedCountriesWithCities = useMemo(() => {
+    return new Set(
+      plannedPlaces
+        .filter((place) => place.type !== "country")
+        .map((place) => place.countryCode),
+    );
+  }, [plannedPlaces]);
+
   const visitedIds = useMemo(
     () => new Set(places.map((place) => place.id)),
     [places],
+  );
+
+  const plannedIds = useMemo(
+    () => new Set(plannedPlaces.map((place) => place.id)),
+    [plannedPlaces],
   );
 
   const isVisited = useCallback(
@@ -94,48 +135,95 @@ export function useVisitedPlaces(): VisitedPlacesState {
     [visitedIds],
   );
 
+  const isPlanned = useCallback(
+    (id: string) => plannedIds.has(id),
+    [plannedIds],
+  );
+
   const getPlace = useCallback(
     (id: string) => places.find((place) => place.id === id),
     [places],
   );
 
-  const toggle = useCallback(
-    async (candidate: PlaceCandidate) => {
+  const getPlannedPlace = useCallback(
+    (id: string) => plannedPlaces.find((place) => place.id === id),
+    [plannedPlaces],
+  );
+
+  const setStatus = useCallback(
+    async (
+      candidate: PlaceCandidate,
+      targetStatus: PlaceStatus,
+      removingExistingStatus: PlaceStatus,
+    ) => {
       if (!uid) {
         return;
       }
 
-      const existing = places.find((place) => place.id === candidate.id);
+      const existing = allPlaces.find((place) => place.id === candidate.id);
 
-      if (existing) {
+      if (existing?.status === removingExistingStatus) {
         // Actualización optimista: quitar del mapa de inmediato.
-        setPlaces((previous) =>
+        setAllPlaces((previous) =>
           previous.filter((place) => place.id !== candidate.id),
         );
 
         try {
           await unmarkVisited(uid, candidate.id);
         } catch (caught) {
-          setPlaces((previous) => [...previous, existing]);
+          setAllPlaces((previous) => [...previous, existing]);
           throw caught;
         }
         return;
       }
 
-      const newPlace = candidateToPlace(candidate);
+      if (existing) {
+        const updated: VisitedPlace = { ...existing, status: targetStatus };
+        setAllPlaces((previous) =>
+          previous.map((place) =>
+            place.id === candidate.id ? updated : place,
+          ),
+        );
 
-      setPlaces((previous) => [...previous, newPlace]);
+        try {
+          await updatePlace(uid, updated);
+        } catch (caught) {
+          setAllPlaces((previous) =>
+            previous.map((place) =>
+              place.id === candidate.id ? existing : place,
+            ),
+          );
+          throw caught;
+        }
+        return;
+      }
+
+      const newPlace = candidateToPlace(candidate, targetStatus);
+
+      setAllPlaces((previous) => [...previous, newPlace]);
 
       try {
         await markVisited(uid, newPlace);
       } catch (caught) {
-        setPlaces((previous) =>
+        setAllPlaces((previous) =>
           previous.filter((place) => place.id !== candidate.id),
         );
         throw caught;
       }
     },
-    [places, uid],
+    [allPlaces, uid],
+  );
+
+  const toggle = useCallback(
+    (candidate: PlaceCandidate) =>
+      setStatus(candidate, "visited", "visited"),
+    [setStatus],
+  );
+
+  const togglePlanned = useCallback(
+    (candidate: PlaceCandidate) =>
+      setStatus(candidate, "planned", "planned"),
+    [setStatus],
   );
 
   const updateDetails = useCallback(
@@ -144,36 +232,42 @@ export function useVisitedPlaces(): VisitedPlacesState {
         return;
       }
 
-      const previous = places.find((item) => item.id === place.id);
+      const previous = allPlaces.find((item) => item.id === place.id);
       if (!previous) {
         return;
       }
 
-      setPlaces((current) =>
+      setAllPlaces((current) =>
         current.map((item) => (item.id === place.id ? place : item)),
       );
 
       try {
         await updatePlace(uid, place);
       } catch (caught) {
-        setPlaces((current) =>
+        setAllPlaces((current) =>
           current.map((item) => (item.id === place.id ? previous : item)),
         );
         throw caught;
       }
     },
-    [places, uid],
+    [allPlaces, uid],
   );
 
   return {
     places,
+    plannedPlaces,
     loading,
     error,
     visitedCountryCodes,
     countriesWithCities,
+    plannedCountryCodes,
+    plannedCountriesWithCities,
     isVisited,
+    isPlanned,
     getPlace,
+    getPlannedPlace,
     toggle,
+    togglePlanned,
     updateDetails,
   };
 }

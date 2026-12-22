@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  Bookmark,
   List as ListIcon,
   LogOut,
   PanelLeftClose,
@@ -42,12 +43,17 @@ export default function AtlasApp() {
   const { profile } = useProfile();
   const {
     places,
+    plannedPlaces,
     loading,
     error,
     visitedCountryCodes,
     countriesWithCities,
+    plannedCountryCodes,
+    plannedCountriesWithCities,
     getPlace,
+    getPlannedPlace,
     toggle,
+    togglePlanned,
     updateDetails,
   } = useVisitedPlaces();
 
@@ -138,6 +144,7 @@ export default function AtlasApp() {
   const userLabel = resolveUserLabel(user, profile);
 
   const visitedPlace = selected ? getPlace(selected.id) : undefined;
+  const plannedPlace = selected ? getPlannedPlace(selected.id) : undefined;
   const visitedThroughChildren = Boolean(
     selected?.type === "country" &&
       places.some(
@@ -154,8 +161,10 @@ export default function AtlasApp() {
       place={selected}
       pending={Boolean(pendingPoint) && !selected}
       visitedPlace={visitedPlace}
+      plannedPlace={plannedPlace}
       visitedThroughChildren={visitedThroughChildren}
       onToggle={toggle}
+      onTogglePlanned={togglePlanned}
       onUpdateDetails={updateDetails}
       onClose={clear}
       onAnnounce={announce}
@@ -196,8 +205,11 @@ export default function AtlasApp() {
         <div className="relative min-h-0 flex-1 overflow-hidden">
           <MapCanvas
             places={places}
+            plannedPlaces={plannedPlaces}
             visitedCountryCodes={visitedCountryCodes}
             countriesWithCities={countriesWithCities}
+            plannedCountryCodes={plannedCountryCodes}
+            plannedCountriesWithCities={plannedCountriesWithCities}
           />
 
           <div className="pointer-events-none absolute inset-x-0 top-0 z-30 flex items-start justify-between gap-2 p-3 pt-[calc(0.75rem+env(safe-area-inset-top))]">
@@ -212,6 +224,14 @@ export default function AtlasApp() {
               >
                 {userLabel}
               </span>
+              <Link
+                href="/previstos"
+                aria-label="Abrir lugares previstos"
+                title="Previstos"
+                className="inline-flex size-11 items-center justify-center text-arena transition-colors hover:bg-tinta-3 hover:text-papel"
+              >
+                <Bookmark className="size-4" aria-hidden="true" />
+              </Link>
               <Link
                 href="/perfil"
                 aria-label="Abrir perfil"
@@ -274,8 +294,10 @@ export default function AtlasApp() {
             place={selected}
             pending={Boolean(pendingPoint) && !selected}
             visitedPlace={visitedPlace}
+            plannedPlace={plannedPlace}
             visitedThroughChildren={visitedThroughChildren}
             onToggle={toggle}
+            onTogglePlanned={togglePlanned}
             onUpdateDetails={updateDetails}
             onClose={clear}
             onAnnounce={announce}

@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import {
+  Bookmark,
   Check,
   Loader2,
   MapPin,
@@ -18,8 +19,10 @@ type PlacePanelProps = Readonly<{
   place: PlaceCandidate | null;
   pending: boolean;
   visitedPlace?: VisitedPlace;
+  plannedPlace?: VisitedPlace;
   visitedThroughChildren?: boolean;
   onToggle: (place: PlaceCandidate) => Promise<void>;
+  onTogglePlanned: (place: PlaceCandidate) => Promise<void>;
   onUpdateDetails: (place: VisitedPlace) => Promise<void>;
   onClose: () => void;
   onAnnounce: (message: string) => void;
@@ -210,15 +213,20 @@ export function PlacePanel({
   place,
   pending,
   visitedPlace,
+  plannedPlace,
   visitedThroughChildren = false,
   onToggle,
+  onTogglePlanned,
   onUpdateDetails,
   onClose,
   onAnnounce,
 }: PlacePanelProps) {
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<
+    "visited" | "planned" | null
+  >(null);
   const [confirming, setConfirming] = useState(false);
   const [mutationError, setMutationError] = useState<string | null>(null);
+  const busy = busyAction !== null;
 
   if (pending) {
     return <PanelPending />;
@@ -229,13 +237,14 @@ export function PlacePanel({
   }
 
   const isVisited = Boolean(visitedPlace);
+  const isPlanned = Boolean(plannedPlace);
   const isImplicitlyVisited =
     !isVisited && place.type === "country" && visitedThroughChildren;
 
-  async function performToggle() {
+  async function performToggleVisited() {
     if (!place || busy) return;
 
-    setBusy(true);
+    setBusyAction("visited");
     setMutationError(null);
 
     try {
@@ -246,23 +255,47 @@ export function PlacePanel({
           ? place.type === "country" && visitedThroughChildren
             ? `${place.name} ya no está marcado como país entero; sigue visitado por sus ciudades`
             : `${place.name} ya no está marcado como visitado`
-          : isImplicitlyVisited
-            ? `${place.name} marcado como país entero`
-            : `${place.name} marcado como visitado`,
+          : isPlanned
+            ? `${place.name} movido a visitados`
+            : isImplicitlyVisited
+              ? `${place.name} marcado como país entero`
+              : `${place.name} marcado como visitado`,
       );
     } catch {
       setMutationError("No se pudo guardar el cambio. Inténtalo de nuevo.");
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
-  function handleMainButton() {
+  async function performTogglePlanned() {
+    if (!place || busy) return;
+
+    setBusyAction("planned");
+    setMutationError(null);
+
+    try {
+      await onTogglePlanned(place);
+      onAnnounce(
+        isPlanned
+          ? `${place.name} ya no está marcado como previsto`
+          : isVisited
+            ? `${place.name} movido a previstos`
+            : `${place.name} marcado como previsto`,
+      );
+    } catch {
+      setMutationError("No se pudo guardar el cambio. Inténtalo de nuevo.");
+    } finally {
+      setBusyAction(null);
+    }
+  }
+
+  function handleVisitedButton() {
     if (isVisited && visitedPlace?.note?.trim()) {
       setConfirming(true);
       return;
     }
-    void performToggle();
+    void performToggleVisited();
   }
 
   return (
@@ -306,11 +339,11 @@ export function PlacePanel({
             <div className="mt-3 flex flex-wrap gap-2">
               <button
                 type="button"
-                onClick={() => void performToggle()}
+                onClick={() => void performToggleVisited()}
                 disabled={busy}
                 className="inline-flex h-11 items-center gap-2 border border-ladrillo bg-ladrillo/15 px-3 text-sm text-papel transition-colors hover:bg-ladrillo/30 disabled:opacity-60"
               >
-                {busy ? (
+                {busyAction === "visited" ? (
                   <Loader2 className="size-4 animate-spin" aria-hidden="true" />
                 ) : null}
                 Quitar de todos modos
@@ -326,36 +359,68 @@ export function PlacePanel({
             </div>
           </div>
         ) : (
-          <button
-            type="button"
-            onClick={handleMainButton}
-            disabled={busy}
-            aria-pressed={isVisited}
-            className={
-              isVisited
-                ? "inline-flex h-11 w-full items-center justify-center gap-2 border border-kraft bg-transparent px-4 text-sm font-bold text-kraft transition-colors hover:border-kraft-suave hover:bg-tinta-3 disabled:opacity-60"
-                : "inline-flex h-11 w-full items-center justify-center gap-2 bg-kraft px-4 text-sm font-bold text-tinta transition-colors hover:bg-kraft-suave disabled:opacity-60"
-            }
-          >
-            {busy ? (
-              <Loader2 className="size-4 animate-spin" aria-hidden="true" />
-            ) : isVisited ? (
-              <Check className="size-4" aria-hidden="true" />
-            ) : (
-              <Plus className="size-4" aria-hidden="true" />
-            )}
-            {isVisited
-              ? "Visitado · Quitar"
-              : isImplicitlyVisited
-                ? "Marcar país entero"
-                : "Marcar como visitado"}
-          </button>
+          <div className="space-y-2">
+            <button
+              type="button"
+              onClick={handleVisitedButton}
+              disabled={busy}
+              aria-pressed={isVisited}
+              className={
+                isVisited
+                  ? "inline-flex h-11 w-full items-center justify-center gap-2 border border-kraft bg-transparent px-4 text-sm font-bold text-kraft transition-colors hover:border-kraft-suave hover:bg-tinta-3 disabled:opacity-60"
+                  : "inline-flex h-11 w-full items-center justify-center gap-2 bg-kraft px-4 text-sm font-bold text-tinta transition-colors hover:bg-kraft-suave disabled:opacity-60"
+              }
+            >
+              {busyAction === "visited" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : isVisited ? (
+                <Check className="size-4" aria-hidden="true" />
+              ) : (
+                <Plus className="size-4" aria-hidden="true" />
+              )}
+              {isVisited
+                ? "Visitado · Quitar"
+                : isImplicitlyVisited
+                  ? "Marcar país entero"
+                  : "Marcar como visitado"}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void performTogglePlanned()}
+              disabled={busy}
+              aria-pressed={isPlanned}
+              className={
+                isPlanned
+                  ? "inline-flex h-11 w-full items-center justify-center gap-2 border border-cielo bg-cielo/10 px-4 text-sm font-bold text-cielo transition-colors hover:bg-cielo/20 disabled:opacity-60"
+                  : "inline-flex h-11 w-full items-center justify-center gap-2 border border-linea bg-transparent px-4 text-sm font-bold text-papel transition-colors hover:border-cielo hover:text-cielo disabled:opacity-60"
+              }
+            >
+              {busyAction === "planned" ? (
+                <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Bookmark className="size-4" aria-hidden="true" />
+              )}
+              {isPlanned
+                ? "Previsto · Quitar"
+                : isVisited
+                  ? "Mover a previstos"
+                  : "Marcar como previsto"}
+            </button>
+          </div>
         )}
 
         {isImplicitlyVisited ? (
           <p className="mt-2 text-xs leading-relaxed text-arena">
             Ya cuenta como país visitado por tus ciudades. Márcalo entero para
             rellenarlo en el mapa.
+          </p>
+        ) : null}
+
+        {isPlanned ? (
+          <p className="mt-2 text-xs leading-relaxed text-arena">
+            Este lugar está en tu lista de previstos y se muestra en azul en el
+            mapa.
           </p>
         ) : null}
 

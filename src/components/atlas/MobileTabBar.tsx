@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Bookmark,
   List as ListIcon,
   Map as MapIcon,
   UserRound,
@@ -13,6 +14,7 @@ import { cn } from "@/lib/utils";
 const TABS = [
   { href: "/", label: "Mapa", icon: MapIcon },
   { href: "/lista", label: "Lista", icon: ListIcon },
+  { href: "/previstos", label: "Previstos", icon: Bookmark },
   { href: "/perfil", label: "Perfil", icon: UserRound },
 ] as const;
 
@@ -37,7 +39,7 @@ export function MobileTabBar() {
             href={tab.href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "inline-flex h-11 min-w-[88px] items-center justify-center gap-2 rounded-full px-3 font-mono text-[11px] tracking-[0.14em] uppercase transition-colors",
+              "inline-flex h-11 items-center justify-center gap-1.5 rounded-full px-1.5 font-mono text-[10px] tracking-[0.08em] whitespace-nowrap uppercase transition-colors",
               active
                 ? "bg-white/15 text-papel shadow-[inset_0_1px_0_rgba(255,255,255,0.28)]"
                 : "text-arena hover:text-papel",

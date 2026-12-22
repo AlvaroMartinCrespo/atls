@@ -20,7 +20,7 @@ export default function AtlasProfilePage() {
   const router = useRouter();
   const { user, signOut } = useAuth();
   const { profile } = useProfile();
-  const { places, loading, error } = useVisitedPlaces();
+  const { places, plannedPlaces, loading, error } = useVisitedPlaces();
   const [signingOut, setSigningOut] = useState(false);
   const [downloaded, setDownloaded] = useState(false);
 
@@ -32,10 +32,11 @@ export default function AtlasProfilePage() {
       countries,
       cities,
       points,
-      total: places.length,
+      planned: plannedPlaces.length,
+      total: places.length + plannedPlaces.length,
       percentage: percentageOfWorld(countries),
     };
-  }, [places]);
+  }, [places, plannedPlaces]);
 
   const userLabel = resolveUserLabel(user, profile);
 
@@ -53,9 +54,9 @@ export default function AtlasProfilePage() {
   function handleDownloadJson() {
     const backup = {
       app: "atls",
-      version: 1,
+      version: 2,
       exportedAt: new Date().toISOString(),
-      places,
+      places: [...places, ...plannedPlaces],
     };
     const blob = new Blob([JSON.stringify(backup, null, 2)], {
       type: "application/json",
@@ -176,7 +177,7 @@ export default function AtlasProfilePage() {
                 </p>
               </div>
 
-              <dl className="grid grid-cols-3 gap-px border-t border-linea bg-linea">
+              <dl className="grid grid-cols-2 gap-px border-t border-linea bg-linea sm:grid-cols-4">
                 <div className="bg-tinta-2 px-3 py-3 md:bg-tinta">
                   <dt className="font-mono text-[9px] tracking-[0.1em] text-arena uppercase">
                     Ciudades
@@ -191,6 +192,14 @@ export default function AtlasProfilePage() {
                   </dt>
                   <dd className="mt-1 font-display text-2xl text-papel">
                     {loading ? "—" : stats.points}
+                  </dd>
+                </div>
+                <div className="bg-tinta-2 px-3 py-3 md:bg-tinta">
+                  <dt className="font-mono text-[9px] tracking-[0.1em] text-cielo uppercase">
+                    Previstos
+                  </dt>
+                  <dd className="mt-1 font-display text-2xl text-papel">
+                    {loading ? "—" : stats.planned}
                   </dd>
                 </div>
                 <div className="bg-tinta-2 px-3 py-3 md:bg-tinta">
@@ -213,9 +222,9 @@ export default function AtlasProfilePage() {
               Copia de seguridad
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-arena">
-              Descarga todos tus lugares guardados en un archivo JSON para
-              conservarlos aunque cambies de dispositivo o pierdas el acceso a
-              la cuenta.
+              Descarga todos tus lugares visitados y previstos en un archivo
+              JSON para conservarlos aunque cambies de dispositivo o pierdas el
+              acceso a la cuenta.
             </p>
             <button
               type="button"

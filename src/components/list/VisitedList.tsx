@@ -2,7 +2,15 @@
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Loader2, LogOut, Search, UserRound, X } from "lucide-react";
+import {
+  Bookmark,
+  List as ListIcon,
+  Loader2,
+  LogOut,
+  Search,
+  UserRound,
+  X,
+} from "lucide-react";
 
 import {
   countryToCandidate,
@@ -11,7 +19,12 @@ import {
   percentageOfWorld,
 } from "@/lib/geo/countries";
 import { useSelectionStore } from "@/stores/selection";
-import type { PlaceCandidate, PlaceType, VisitedPlace } from "@/types/place";
+import type {
+  PlaceCandidate,
+  PlaceStatus,
+  PlaceType,
+  VisitedPlace,
+} from "@/types/place";
 import { PLACE_TYPE_LABEL, createCandidate } from "@/types/place";
 
 type FilterType = "all" | PlaceType;
@@ -19,6 +32,8 @@ type SortKey = "recent" | "name" | "country";
 
 type VisitedListProps = Readonly<{
   places: VisitedPlace[];
+  /** Determina los textos y el enlace a la otra lista. */
+  status?: PlaceStatus;
   loading: boolean;
   error?: string | null;
   userLabel?: string;
@@ -53,6 +68,7 @@ function plural(count: number, one: string, many: string): string {
 
 export function VisitedList({
   places,
+  status = "visited",
   loading,
   error,
   userLabel,
@@ -62,6 +78,12 @@ export function VisitedList({
 }: VisitedListProps) {
   const select = useSelectionStore((state) => state.select);
   const flyTo = useSelectionStore((state) => state.flyTo);
+  const isPlanned = status === "planned";
+  const listLabel = isPlanned ? "Lugares previstos" : "Lugares visitados";
+  const otherListHref = isPlanned ? "/lista" : "/previstos";
+  const otherListLabel = isPlanned
+    ? "Abrir lista de visitados"
+    : "Abrir lista de previstos";
 
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<FilterType>("all");
@@ -288,6 +310,18 @@ export function VisitedList({
               </p>
             ) : null}
             <Link
+              href={otherListHref}
+              aria-label={otherListLabel}
+              title={isPlanned ? "Visitados" : "Previstos"}
+              className="hidden size-9 shrink-0 items-center justify-center text-arena transition-colors hover:text-papel md:inline-flex"
+            >
+              {isPlanned ? (
+                <ListIcon className="size-4" aria-hidden="true" />
+              ) : (
+                <Bookmark className="size-4" aria-hidden="true" />
+              )}
+            </Link>
+            <Link
               href="/perfil"
               aria-label="Abrir perfil"
               title="Perfil"
@@ -403,7 +437,15 @@ export function VisitedList({
         ) : null}
 
         {loading ? (
-          <ul role="status" aria-label="Cargando lugares visitados" className="mt-1">
+          <ul
+            role="status"
+            aria-label={
+              isPlanned
+                ? "Cargando lugares previstos"
+                : "Cargando lugares visitados"
+            }
+            className="mt-1"
+          >
             {[0, 1, 2].map((item) => (
               <li
                 key={item}
@@ -417,7 +459,9 @@ export function VisitedList({
           </ul>
         ) : places.length === 0 ? (
           <p className="py-6 text-sm leading-relaxed text-arena">
-            Aún no has marcado nada. Busca un lugar o pulsa en el mapa.
+            {isPlanned
+              ? "Aún no has marcado ningún sitio como previsto. Busca un lugar o pulsa en el mapa y usa «Marcar como previsto»."
+              : "Aún no has marcado nada. Busca un lugar o pulsa en el mapa."}
           </p>
         ) : groups.length === 0 ? (
           <div className="py-6">
@@ -436,7 +480,7 @@ export function VisitedList({
             </button>
           </div>
         ) : (
-          <ol aria-label="Lugares visitados">
+          <ol aria-label={listLabel}>
             {groups.map(({ group, children }, index) => (
               <li
                 key={group.countryCode}
@@ -456,7 +500,11 @@ export function VisitedList({
                     </span>
                     <span className="mt-0.5 block truncate font-mono text-[9px] leading-tight tracking-[0.08em] text-arena uppercase">
                       {PLACE_TYPE_LABEL.country} · {group.countryCode}
-                      {!group.countryPlace ? " · Por ciudades" : ""}
+                      {!group.countryPlace
+                        ? isPlanned
+                          ? " · Con previstos"
+                          : " · Por ciudades"
+                        : ""}
                       {group.countryPlace?.visitedAt
                         ? ` · ${group.countryPlace.visitedAt}`
                         : ""}

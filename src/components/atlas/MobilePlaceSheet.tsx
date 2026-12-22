@@ -19,8 +19,10 @@ export type MobilePlaceSheetProps = Readonly<{
   place: PlaceCandidate | null;
   pending: boolean;
   visitedPlace?: VisitedPlace;
+  plannedPlace?: VisitedPlace;
   visitedThroughChildren?: boolean;
   onToggle: (place: PlaceCandidate) => Promise<void>;
+  onTogglePlanned: (place: PlaceCandidate) => Promise<void>;
   onUpdateDetails: (place: VisitedPlace) => Promise<void>;
   onClose: () => void;
   onAnnounce: (message: string) => void;
@@ -34,8 +36,10 @@ export function MobilePlaceSheet({
   place,
   pending,
   visitedPlace,
+  plannedPlace,
   visitedThroughChildren,
   onToggle,
+  onTogglePlanned,
   onUpdateDetails,
   onClose,
   onAnnounce,
@@ -117,8 +121,10 @@ export function MobilePlaceSheet({
           place={place}
           pending={pending}
           visitedPlace={visitedPlace}
+          plannedPlace={plannedPlace}
           visitedThroughChildren={visitedThroughChildren}
           onToggle={onToggle}
+          onTogglePlanned={onTogglePlanned}
           onUpdateDetails={onUpdateDetails}
           onClose={onClose}
           onAnnounce={onAnnounce}

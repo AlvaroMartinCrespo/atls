@@ -36,8 +36,11 @@ setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 type WorldMapProps = Readonly<{
   places: VisitedPlace[];
+  plannedPlaces: VisitedPlace[];
   visitedCountryCodes: Set<string>;
   countriesWithCities: Set<string>;
+  plannedCountryCodes: Set<string>;
+  plannedCountriesWithCities: Set<string>;
 }>;
 
 /** Retícula de meridianos y paralelos cada 30°. */
@@ -86,8 +89,12 @@ function placeToCandidate(place: VisitedPlace): PlaceCandidate {
   });
 }
 
-function addHatchPattern(map: MaplibreMap): void {
-  if (map.hasImage("hatch")) {
+function addHatchPattern(
+  map: MaplibreMap,
+  id: string,
+  color: string,
+): void {
+  if (map.hasImage(id)) {
     return;
   }
 
@@ -101,7 +108,7 @@ function addHatchPattern(map: MaplibreMap): void {
   }
 
   context.clearRect(0, 0, size, size);
-  context.strokeStyle = "#8a6d4e";
+  context.strokeStyle = color;
   context.lineWidth = 2.4;
   context.beginPath();
 
@@ -111,7 +118,7 @@ function addHatchPattern(map: MaplibreMap): void {
   }
 
   context.stroke();
-  map.addImage("hatch", context.getImageData(0, 0, size, size), {
+  map.addImage(id, context.getImageData(0, 0, size, size), {
     pixelRatio: 2,
   });
 }
@@ -177,8 +184,11 @@ function ResetViewControl({ onReset }: { onReset: () => void }) {
 
 export default function WorldMap({
   places,
+  plannedPlaces,
   visitedCountryCodes,
   countriesWithCities,
+  plannedCountryCodes,
+  plannedCountriesWithCities,
 }: WorldMapProps) {
   const mapRef = useRef<MapRef | null>(null);
   const [ready, setReady] = useState(false);
@@ -203,24 +213,31 @@ export default function WorldMap({
   const pointerDownRef = useRef<{ x: number; y: number } | null>(null);
 
   const markerPlaces = useMemo(
-    () => places.filter((place) => place.type !== "country"),
-    [places],
+    () =>
+      [...places, ...plannedPlaces].filter(
+        (place) => place.type !== "country",
+      ),
+    [places, plannedPlaces],
   );
 
   const placesById = useMemo(() => {
     const map = new Map<string, VisitedPlace>();
-    for (const place of places) {
+    for (const place of markerPlaces) {
       map.set(place.id, place);
     }
     return map;
-  }, [places]);
+  }, [markerPlaces]);
 
   const pointsGeoJson = useMemo<FeatureCollection<Point>>(
     () => ({
       type: "FeatureCollection",
       features: markerPlaces.map((place) => ({
         type: "Feature",
-        properties: { id: place.id, name: place.name },
+        properties: {
+          id: place.id,
+          name: place.name,
+          status: place.status,
+        },
         geometry: { type: "Point", coordinates: [place.lng, place.lat] },
       })),
     }),
@@ -240,7 +257,8 @@ export default function WorldMap({
     const map = mapRef.current?.getMap();
     if (!map) return;
 
-    addHatchPattern(map);
+    addHatchPattern(map, "hatch", "#8a6d4e");
+    addHatchPattern(map, "hatch-planned", "#5f7f95");
     setZoom(map.getZoom());
     setReady(true);
 
@@ -506,6 +524,8 @@ export default function WorldMap({
           <VisitedLayers
             visitedCountryCodes={visitedCountryCodes}
             countriesWithCities={countriesWithCities}
+            plannedCountryCodes={plannedCountryCodes}
+            plannedCountriesWithCities={plannedCountriesWithCities}
             selectedCountryCode={selectedCountryCode}
           />
         ) : null}
@@ -517,7 +537,13 @@ export default function WorldMap({
               type="circle"
               paint={{
                 "circle-radius": 4.5,
-                "circle-color": "#c8a27a",
+                "circle-color": [
+                  "match",
+                  ["get", "status"],
+                  "planned",
+                  "#7d9bb0",
+                  "#c8a27a",
+                ],
                 "circle-stroke-color": "#14110f",
                 "circle-stroke-width": 1.2,
               }}
@@ -535,7 +561,9 @@ export default function WorldMap({
               >
                 <button
                   type="button"
-                  aria-label={`${place.name}, visitado. Abrir detalle`}
+                  aria-label={`${place.name}, ${
+                    place.status === "planned" ? "previsto" : "visitado"
+                  }. Abrir detalle`}
                   onClick={(event) => {
                     event.stopPropagation();
                     select(placeToCandidate(place));
@@ -544,7 +572,9 @@ export default function WorldMap({
                 >
                   <span
                     aria-hidden="true"
-                    className="atls-marker-diamond block size-2.5 rotate-45 border border-tinta bg-kraft transition-transform group-hover:scale-125 group-focus-visible:scale-125"
+                    className={`atls-marker-diamond block size-2.5 rotate-45 border border-tinta transition-transform group-hover:scale-125 group-focus-visible:scale-125 ${
+                      place.status === "planned" ? "bg-cielo" : "bg-kraft"
+                    }`}
                   />
                 </button>
               </Marker>
@@ -603,6 +633,10 @@ export default function WorldMap({
             <span className="text-kraft"> · Visitado</span>
           ) : countriesWithCities.has(hovered.iso2) ? (
             <span className="text-arena"> · Con ciudades</span>
+          ) : plannedCountryCodes.has(hovered.iso2) ? (
+            <span className="text-cielo"> · Previsto</span>
+          ) : plannedCountriesWithCities.has(hovered.iso2) ? (
+            <span className="text-cielo"> · Con previstos</span>
           ) : null}
         </div>
       ) : null}
