@@ -172,7 +172,7 @@ Todas las llamadas externas pasan por el servidor para cachear y no exponer lóg
 
 - **Mapa base:** © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), servido por [OpenFreeMap](https://openfreemap.org). La atribución queda visible en el control del mapa.
 - **Geocodificación:** [Photon](https://photon.komoot.io) (Komoot) y [Nominatim](https://nominatim.openstreetmap.org) con `User-Agent` propio. Respeta las políticas de uso de ambos servicios.
-- **Fronteras:** [Natural Earth](https://www.naturalearthdata.com) (Admin 0 – 50m, dominio público), simplificadas y enriquecidas con códigos ISO y QIDs en `public/data/countries.geojson`.
+- **Fronteras:** [Natural Earth](https://www.naturalearthdata.com) (Admin 0 – 10m, dominio público), simplificadas preservando topología y enriquecidas con códigos ISO y QIDs en `public/data/countries.geojson`.
 - **Fotos:** Wikimedia Commons, Wikidata y Wikipedia en español. Cada foto muestra autor, licencia y enlace al archivo; sin esa atribución no se muestran.
 - **Nombres y datos de países:** [Wikidata](https://www.wikidata.org).
 

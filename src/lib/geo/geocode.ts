@@ -74,8 +74,6 @@ const CITY_VALUES = new Set([
   "hamlet",
 ]);
 
-const MAJOR_CITY_VALUES = new Set(["city", "town", "municipality"]);
-
 const POINT_KEYS = new Set([
   "tourism",
   "historic",
@@ -185,13 +183,13 @@ async function searchPhoton(query: string): Promise<{
   countries: PlaceCandidate[];
   cities: PlaceCandidate[];
   points: PlaceCandidate[];
-  hasExactName: boolean;
+  hasCloseMajorCity: boolean;
 }> {
   const countries: PlaceCandidate[] = [];
   const cities: PlaceCandidate[] = [];
   const points: PlaceCandidate[] = [];
   const needle = normalizeText(query);
-  let hasExactName = false;
+  let hasCloseMajorCity = false;
 
   const cityRank: Record<string, number> = {
     city: 0,
@@ -201,6 +199,33 @@ async function searchPhoton(query: string): Promise<{
     suburb: 4,
     village: 5,
     hamlet: 6,
+  };
+
+  /** Distancia de edición pequeña para detectar exónimos/erratas cercanas. */
+  const withinOneEdit = (a: string, b: string): boolean => {
+    if (a === b) return true;
+    if (a.length < 4 || b.length < 4) return false;
+    if (a.startsWith(b) || b.startsWith(a)) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+
+    let i = 0;
+    let j = 0;
+    let edits = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) {
+        i++;
+        j++;
+        continue;
+      }
+      if (++edits > 1) return false;
+      if (a.length > b.length) i++;
+      else if (b.length > a.length) j++;
+      else {
+        i++;
+        j++;
+      }
+    }
+    return edits + (a.length - i) + (b.length - j) <= 1;
   };
   const pointRank: Record<string, number> = {
     tourism: 0,
@@ -239,7 +264,7 @@ async function searchPhoton(query: string): Promise<{
     );
 
     if (!response.ok) {
-      return { countries, cities, points, hasExactName };
+      return { countries, cities, points, hasCloseMajorCity };
     }
 
     const data = (await response.json()) as PhotonResponse;
@@ -268,14 +293,17 @@ async function searchPhoton(query: string): Promise<{
         const meta = getCountryMeta(countryCode);
         if (meta) {
           countries.push(countryToCandidate(meta));
-          if (normalizeText(meta.name) === needle) {
-            hasExactName = true;
-          }
         }
         continue;
       }
 
-      if (key === "place" && CITY_VALUES.has(value)) {
+      // Photon normaliza como `type: "city"` tanto ciudades como casos
+      // especiales de OSM (`place=province` en Tokio). El rango fino por
+      // `osm_value` evita que aldeas con el mismo nombre adelanten a la ciudad.
+      const isCityByValue = key === "place" && CITY_VALUES.has(value);
+      const isNormalizedCity = key === "place" && props.type === "city";
+
+      if (isCityByValue || isNormalizedCity) {
         const candidate = buildCandidate({
           type: "city",
           name: props.name ?? props.city ?? "",
@@ -285,16 +313,14 @@ async function searchPhoton(query: string): Promise<{
           wikidataId: cleanQid(props.wikidata),
         });
         if (candidate) {
-          cityItems.push({
-            candidate,
-            rank: cityRank[value] ?? 9,
-            order: order++,
-          });
+          const rank = isCityByValue ? (cityRank[value] ?? 9) : 0;
+          cityItems.push({ candidate, rank, order: order++ });
+
           if (
-            MAJOR_CITY_VALUES.has(value) &&
-            normalizeText(candidate.name) === needle
+            rank <= 1 &&
+            withinOneEdit(normalizeText(candidate.name), needle)
           ) {
-            hasExactName = true;
+            hasCloseMajorCity = true;
           }
         }
         continue;
@@ -327,7 +353,7 @@ async function searchPhoton(query: string): Promise<{
     console.error("[geocode] Error en Photon:", error);
   }
 
-  return { countries, cities, points, hasExactName };
+  return { countries, cities, points, hasCloseMajorCity };
 }
 
 // ── Nominatim (búsqueda de respaldo y geocodificación inversa) ───────────────
@@ -460,7 +486,7 @@ export async function searchPlaces(query: string): Promise<PlaceCandidate[]> {
   const needsFallback =
     localCountries.length === 0 &&
     photon.countries.length === 0 &&
-    !photon.hasExactName &&
+    !photon.hasCloseMajorCity &&
     trimmed.length >= 4;
 
   if (needsFallback) {
