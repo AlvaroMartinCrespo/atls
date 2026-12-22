@@ -10,6 +10,7 @@ import {
   PanelLeftOpen,
   PanelRightClose,
   PanelRightOpen,
+  UserRound,
 } from "lucide-react";
 
 import { MobileSheetPresence } from "@/components/atlas/MobilePlaceSheet";
@@ -211,6 +212,14 @@ export default function AtlasApp() {
               >
                 {userLabel}
               </span>
+              <Link
+                href="/perfil"
+                aria-label="Abrir perfil"
+                title="Perfil"
+                className="inline-flex size-11 items-center justify-center text-arena transition-colors hover:bg-tinta-3 hover:text-papel"
+              >
+                <UserRound className="size-4" aria-hidden="true" />
+              </Link>
               <Link
                 href="/lista"
                 aria-label="Abrir lista de lugares visitados"

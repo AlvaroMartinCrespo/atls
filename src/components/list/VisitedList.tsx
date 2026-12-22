@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Loader2, LogOut, Search, X } from "lucide-react";
+import Link from "next/link";
+import { Loader2, LogOut, Search, UserRound, X } from "lucide-react";
 
 import {
   countryToCandidate,
@@ -286,6 +287,14 @@ export function VisitedList({
                 {userLabel}
               </p>
             ) : null}
+            <Link
+              href="/perfil"
+              aria-label="Abrir perfil"
+              title="Perfil"
+              className="hidden size-9 shrink-0 items-center justify-center text-arena transition-colors hover:text-papel md:inline-flex"
+            >
+              <UserRound className="size-4" aria-hidden="true" />
+            </Link>
             <button
               type="button"
               onClick={() => void handleSignOut()}
